@@ -1,0 +1,2611 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Game Kuis Impostor</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6c5ce7;
+            --secondary: #00cec9;
+            --danger: #ff7675;
+            --warning: #fdcb6e;
+            --success: #00b894;
+            --dark: #2d3436;
+            --light: #dfe6e9;
+            --bg-gradient: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-family: 'Poppins', sans-serif;
+            background: #000;
+            margin: 0;
+            padding: 0;
+            color: white;
+            width: 100vw;
+            height: 100vh;
+            box-sizing: border-box;
+            overflow: hidden;
+        }
+
+        @keyframes gradientBG {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        h1 {
+            color: #fff;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+            margin-bottom: 15px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .ui-container {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 10;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .ui-container:hover {
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+            transform: translateY(-2px);
+        }
+
+        button {
+            padding: 12px 24px;
+            font-size: 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            margin-right: 10px;
+            font-family: 'Poppins', sans-serif;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        #startBtn {
+            background: linear-gradient(45deg, var(--success), #55efc4);
+            color: #000;
+        }
+
+        #startBtn:hover {
+            box-shadow: 0 6px 20px rgba(0, 184, 148, 0.4);
+        }
+
+        #killBtn {
+            background: linear-gradient(45deg, var(--danger), #d63031);
+            color: white;
+            display: none;
+        }
+
+        #killBtn:hover {
+            box-shadow: 0 6px 20px rgba(255, 118, 117, 0.4);
+        }
+
+        #reportBtn {
+            background: linear-gradient(45deg, var(--warning), #ffeaa7);
+            color: #000;
+            display: none;
+        }
+
+        #reportBtn:hover {
+            box-shadow: 0 6px 20px rgba(253, 203, 110, 0.4);
+        }
+
+        #roleText {
+            color: var(--danger);
+            margin-top: 15px;
+            margin-bottom: 5px;
+            font-size: 1.3em;
+            font-weight: 700;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        #scoreText {
+            margin-top: 0;
+            color: var(--light);
+            font-weight: 600;
+        }
+
+        canvas {
+            background: #000;
+            margin: 0;
+            padding: 0;
+            display: block;
+        }
+
+        .instructions {
+            margin-top: 20px;
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 1.1em;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 10px 20px;
+            border-radius: 20px;
+            backdrop-filter: blur(5px);
+        }
+
+        #discussionOverlay {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(8px);
+            color: white;
+            text-align: center;
+            z-index: 100;
+            font-family: 'Poppins', sans-serif;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.5s ease;
+        }
+
+        #discussionOverlay h1 {
+            font-size: 4em;
+            color: var(--danger);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.05);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        /* Styling for the Win Screen */
+        #winScreen {
+            background: rgba(0, 0, 0, 0.9) !important;
+            backdrop-filter: blur(10px);
+            animation: fadeIn 1s ease;
+        }
+
+        #winScreen button {
+            background: linear-gradient(45deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 15px 40px;
+            font-size: 22px;
+            border-radius: 30px;
+            margin-top: 20px;
+        }
+
+        .voted-badge {
+            background: #2ecc71;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 5px;
+            font-size: 14px;
+            font-weight: bold;
+            margin-left: 10px;
+            box-shadow: 0 0 10px rgba(46, 204, 113, 0.5);
+        }
+
+        #winScreen button:hover {
+            box-shadow: 0 8px 25px rgba(108, 92, 231, 0.5);
+            transform: translateY(-3px);
+        }
+
+        /* Glassmorphism for Wire Task */
+        #wireTaskUI {
+            background: rgba(30, 39, 46, 0.95) !important;
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1) !important;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6) !important;
+            border-radius: 20px !important;
+            color: white;
+            animation: slideUp 0.4s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translate(-50%, -40%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translate(-50%, -50%);
+                opacity: 1;
+            }
+        }
+
+        /* Emergency Flash Animation */
+        #emergencyAlert {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 0, 0, 0.9);
+            z-index: 5000;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-family: 'Poppins', sans-serif;
+            text-align: center;
+            pointer-events: none;
+        }
+
+        .emergency-text {
+            font-size: 80px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 10px;
+            animation: shake 0.1s infinite;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.8);
+        }
+
+        @keyframes shake {
+            0% {
+                transform: translate(2px, 1px) rotate(0deg);
+            }
+
+            10% {
+                transform: translate(-1px, -2px) rotate(-1deg);
+            }
+
+            20% {
+                transform: translate(-3px, 0px) rotate(1deg);
+            }
+
+            30% {
+                transform: translate(3px, 2px) rotate(0deg);
+            }
+
+            40% {
+                transform: translate(1px, -1px) rotate(1deg);
+            }
+
+            50% {
+                transform: translate(-1px, 2px) rotate(-1deg);
+            }
+
+            60% {
+                transform: translate(-3px, 1px) rotate(0deg);
+            }
+
+            70% {
+                transform: translate(3px, 1px) rotate(-1deg);
+            }
+
+            80% {
+                transform: translate(-1px, -1px) rotate(1deg);
+            }
+
+            90% {
+                transform: translate(1px, 2px) rotate(0deg);
+            }
+
+            100% {
+                transform: translate(1px, -2px) rotate(-1deg);
+            }
+        }
+
+        .mic-active {
+            background: var(--danger) !important;
+            box-shadow: 0 0 15px var(--danger);
+        }
+    </style>
+</head>
+
+<body>
+    <div id="emergencyAlert">
+        <h1 class="emergency-text" id="emergencyTitle">EMERGENCY MEETING</h1>
+        <p style="font-size: 24px; color: #dfe6e9;">Diskusi dimulai dalam sekejap...</p>
+    </div>
+
+    <div id="gameNotification" style="display:none; position:fixed; top:20px; right:20px; background:rgba(0,0,0,0.9); color:white; padding:15px 25px; border-radius:10px; border-left: 5px solid var(--primary); z-index:10000; transition:all 0.5s; backdrop-filter:blur(5px); box-shadow: 0 5px 15px rgba(0,0,0,0.5);"></div>
+
+    <div id="winScreen"
+        style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; z-index:1000; text-align:center; padding-top:10%; flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box;">
+        <h1 id="winnerTeam" style="font-size: 80px; margin: 0; text-shadow: 0 4px 20px rgba(0,0,0,0.5);"></h1>
+        <p id="winReason" style="font-size: 24px; color: #dfe6e9; margin-bottom: 30px;"></p>
+        <canvas id="winCanvas" width="150" height="150"
+            style="margin-bottom: 20px; border:none; box-shadow:none; background:transparent;"></canvas>
+        <button onclick="location.reload()">MAIN LAGI</button>
+    </div>
+
+    <!-- UI Ejeksi (Ejected Screen) -->
+    <div id="ejectionUI" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:#000; z-index:9000; flex-direction:column; align-items:center; justify-content:center; overflow:hidden;">
+        <div id="starsBackground" style="position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none;"></div>
+        <canvas id="ejectionCanvas" width="100" height="100" style="margin-bottom:30px; animation: ejectAnim 5s linear forwards;"></canvas>
+        <h2 id="ejectionText" style="color:white; font-size:32px; text-align:center; font-family:'Poppins', sans-serif; opacity:0; animation: fadeInText 1s 1s forwards;"></h2>
+    </div>
+
+    <style>
+        @keyframes ejectAnim {
+            0% { transform: translateX(-200vw) rotate(0deg); }
+            100% { transform: translateX(200vw) rotate(720deg); }
+        }
+        @keyframes fadeInText {
+            from { opacity: 0; transform: scale(0.8); }
+            to { opacity: 1; transform: scale(1); }
+        }
+    </style>
+
+    <!-- Name Input Overlay -->
+    <div id="nameInputUI"
+        style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(15, 32, 39, 0.95); z-index:2000; display:flex; flex-direction:column; justify-content:center; align-items:center; backdrop-filter: blur(5px);">
+        <h1 style="color:var(--secondary); margin-bottom:10px; font-size: 48px;">Selamat Datang!</h1>
+        <p style="color:#dfe6e9; margin-bottom: 30px; font-size: 18px;">Silakan masukkan nama Anda untuk bergabung.</p>
+        <input type="text" id="playerNameInput" placeholder="Nama Pemain"
+            style="padding:15px; font-size:24px; border-radius:12px; border:2px solid var(--secondary); outline:none; text-align:center; margin-bottom:30px; width:350px; font-family:'Poppins', sans-serif; background: rgba(255,255,255,0.1); color: white;">
+        <button onclick="joinGame()"
+            style="background:linear-gradient(45deg, var(--primary), var(--secondary)); color:white; padding:15px 50px; font-size:22px; border-radius:30px; border:none; cursor:pointer; font-weight:bold; box-shadow: 0 8px 25px rgba(108, 92, 231, 0.4); transition: transform 0.2s;">GABUNG
+            KE LOBBY</button>
+    </div>
+
+    <h1>Game Kuis Impostor</h1>
+    <div id="discussionOverlay" style="display:none;">
+        <h1 style="margin-top: 20px;">EMERGENCY MEETING</h1>
+        <h2 id="timerText" style="font-size: 2.5em; margin: 10px 0; color: var(--warning);">60s</h2>
+
+        <div
+            style="display: flex; width: 90%; max-width: 1000px; height: 60vh; background: rgba(0,0,0,0.6); border-radius: 15px; border: 2px solid rgba(255,255,255,0.2); overflow: hidden;">
+            <!-- Left Panel: Chat -->
+            <div
+                style="flex: 1; display: flex; flex-direction: column; border-right: 2px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.4);">
+                <div
+                    style="padding: 10px; background: rgba(255,255,255,0.1); border-bottom: 1px solid rgba(255,255,255,0.2); display: flex; justify-content: space-between; align-items: center;">
+                    <h3 style="margin: 0; color: var(--secondary);">Chat</h3>
+                    <button id="micBtn" onclick="toggleMic()"
+                        style="padding: 5px 15px; font-size: 14px; background: var(--dark); border-radius: 20px; color: white; margin: 0; transition: all 0.3s; border: 1px solid rgba(255,255,255,0.3);"><span
+                            id="micIcon">🎙️</span> Mic: <span id="micStatus">OFF</span></button>
+                </div>
+                <div id="chatMessages"
+                    style="flex: 1; padding: 15px; overflow-y: auto; text-align: left; display: flex; flex-direction: column; gap: 10px;">
+                    <!-- Messages go here -->
+                </div>
+                <div style="padding: 10px; background: rgba(255,255,255,0.05); display: flex; gap: 10px;">
+                    <input type="text" id="chatInput" placeholder="Ketik pesan..."
+                        style="flex: 1; padding: 10px; border-radius: 8px; border: none; outline: none; background: rgba(255,255,255,0.8); font-family: 'Poppins';">
+                    <button onclick="sendChatMessage()"
+                        style="padding: 10px 20px; margin: 0; background: var(--primary); color: white;">Kirim</button>
+                </div>
+            </div>
+
+            <!-- Right Panel: Voting -->
+            <div
+                style="flex: 1; display: flex; flex-direction: column; padding: 15px; overflow-y: auto; background: rgba(0,0,0,0.2);">
+                <h3 style="margin: 0 0 15px 0; color: var(--danger);">Pilih Pemain</h3>
+                <div id="voteList" style="display: flex; flex-direction: column; gap: 10px;">
+                    <!-- Player votes go here -->
+                </div>
+                <button onclick="submitVote('skip')" id="skipVoteBtn"
+                    style="margin-top: auto; padding: 15px; background: #636e72; color: white; border-radius: 8px; width: 100%; margin-right: 0;">SKIP
+                    VOTE</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="ui-container">
+        <button id="startBtn" onclick="startGame()">Start Game</button>
+        <button id="killBtn" onclick="sendKill()" style="display:none;">KILL</button>
+        <button id="ventBtn" onclick="sendVent()"
+            style="display:none; background:linear-gradient(45deg, #7f8c8d, #95a5a6);">VENT</button>
+        <button id="sabotageBtn" onclick="sendSabotage()"
+            style="display:none; background:linear-gradient(45deg, #e67e22, #d35400);">SABOTASE</button>
+        <button id="reportBtn" onclick="sendReport()" style="display:none;">REPORT</button>
+        <h2 id="roleText"></h2>
+        <h3 id="scoreText"></h3>
+    </div>
+
+    <canvas id="gameCanvas" width="800" height="500"></canvas>
+    <p class="instructions">Gunakan tombol Panah / WASD untuk gerak</p>
+
+    <!-- UI Kuis Kabel (Wire Task) -->
+    <div id="wireTaskUI"
+        style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%, -50%); width:650px; padding:30px; z-index:150; text-align: center;">
+        <h2 style="margin-top:0; font-size: 28px; color: var(--secondary);">Sambung Kabel Materi</h2>
+        <p id="wireStatus" style="font-weight:600; color: #dfe6e9; font-size: 16px; margin-bottom: 20px;">Tarik kabel
+            dari soal di kiri ke jawaban yang benar di kanan!</p>
+        <canvas id="wireCanvas" width="600" height="400"
+            style="background: #2d3436; border-radius: 12px; cursor: crosshair; box-shadow: inset 0 4px 15px rgba(0,0,0,0.5); border: 2px solid rgba(255,255,255,0.05);"></canvas>
+        <br><br>
+        <button onclick="closeWireTask()" style="background: #636e72; color:white;">Tutup / Batal</button>
+    </div>
+
+    <!-- Mini Map (Dihapus dari HTML, dipindah ke Canvas) -->
+
+    <!-- UI Kuis Tahsin Centered -->
+    <div id="tahsinQuizUI" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%, -50%); width:550px; padding:40px; z-index:200; background:rgba(20, 30, 48, 0.95); border-radius:30px; border: 1px solid rgba(0, 206, 201, 0.3); box-shadow: 0 25px 80px rgba(0,0,0,0.9), inset 0 0 20px rgba(0, 206, 201, 0.1); text-align:center; backdrop-filter: blur(20px); animation: slideUp 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);">
+        <div style="position: absolute; top: 15px; right: 25px; color: var(--secondary); font-size: 12px; font-weight: bold; opacity: 0.6;">MAD TAHSIN TASK</div>
+        <h2 style="color:var(--secondary); margin-top:0; font-size: 32px; letter-spacing: 2px; font-weight: 800; text-shadow: 0 0 15px rgba(0, 206, 201, 0.4);">PERTANYAAN</h2>
+        <div style="height: 3px; background: linear-gradient(90deg, transparent, var(--secondary), transparent); margin: 20px 0 35px 0;"></div>
+        <p id="tahsinQuestion" style="font-size:1.4em; margin-bottom:40px; line-height:1.6; color: #fff; font-weight: 600; text-shadow: 0 2px 4px rgba(0,0,0,0.3);"></p>
+        <div id="tahsinOptions" style="display:grid; grid-template-columns: 1fr; gap:18px;">
+            <!-- Options will be here -->
+        </div>
+        <button onclick="closeTahsinUI()" style="margin-top:40px; background:transparent; color:#888; border: none; width: 100%; font-size: 14px; cursor: pointer; text-decoration: underline; transition: color 0.3s;">Tutup & Keluar</button>
+    </div>
+
+    <!-- UI Tebak Huruf Mad -->
+    <div id="guessMadUI" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%, -50%); width:500px; padding:40px; z-index:200; background:rgba(20, 30, 48, 0.95); border-radius:30px; border: 1px solid rgba(253, 203, 110, 0.3); box-shadow: 0 25px 80px rgba(0,0,0,0.9); text-align:center; backdrop-filter: blur(20px); animation: slideUp 0.4s ease-out;">
+        <h2 style="color:var(--warning); margin-top:0; font-size: 28px; letter-spacing: 2px;">TEBAK HURUF MAD</h2>
+        <div style="height: 3px; background: linear-gradient(90deg, transparent, var(--warning), transparent); margin: 20px 0 35px 0;"></div>
+        <p id="guessMadPrompt" style="font-size:1.4em; margin-bottom:40px; color: #fff; font-weight: 600;">Klik huruf yang merupakan Huruf Mad!</p>
+        <div id="madLettersGrid" style="display:flex; justify-content: center; gap:25px; margin-bottom: 30px;">
+            <!-- Huruf will be here -->
+        </div>
+        <button onclick="closeGuessMadUI()" style="background:transparent; color:#888; border: none; cursor: pointer; text-decoration: underline;">Tutup</button>
+    </div>
+
+    <!-- UI Fix Lights (Switch Task) -->
+    <div id="fixLightsUI" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%, -50%); width:400px; padding:30px; z-index:300; background:rgba(30, 30, 45, 0.98); border-radius:20px; border: 2px solid #f1c40f; box-shadow: 0 0 50px rgba(241, 196, 15, 0.3); text-align:center; backdrop-filter: blur(15px);">
+        <h2 style="color:#f1c40f; margin-top:0; letter-spacing: 2px;">ELECTRICAL PANEL</h2>
+        <div style="height: 2px; background: #f1c40f; margin: 15px 0 25px 0; opacity: 0.3;"></div>
+        <div id="switchContainer" style="display:flex; justify-content: space-around; align-items: center; margin-bottom: 30px; height: 150px;">
+            <!-- Switches will be here -->
+        </div>
+        <p id="lightsStatusText" style="color:#fff; font-weight: bold;">Lampu Padam! Nyalakan semua sakelar!</p>
+        <button onclick="closeFixLightsUI()" style="margin-top:20px; background:transparent; color:#888; border: none; cursor: pointer; text-decoration: underline;">Tutup</button>
+    </div>
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+
+        // === MODERN MAP RENDERING SYSTEM (pure canvas, no assets) ===
+
+        // Helper: isi zona lantai dengan warna + grid
+        function drawZone(ctx, x1, y1, x2, y2, base, line, gs, camX, camY, vw, vh) {
+            if (x2 < camX - 60 || x1 > camX + vw + 60 || y2 < camY - 60 || y1 > camY + vh + 60) return;
+            const cx1 = Math.max(x1, camX - 60), cy1 = Math.max(y1, camY - 60);
+            const cx2 = Math.min(x2, camX + vw + 60), cy2 = Math.min(y2, camY + vh + 60);
+            ctx.fillStyle = base;
+            ctx.fillRect(cx1, cy1, cx2 - cx1, cy2 - cy1);
+            if (line && gs) {
+                ctx.strokeStyle = line; ctx.lineWidth = 0.5;
+                for (let gy = Math.floor(cy1/gs)*gs; gy <= cy2; gy += gs) {
+                    ctx.beginPath(); ctx.moveTo(cx1, gy); ctx.lineTo(cx2, gy); ctx.stroke();
+                }
+                for (let gx = Math.floor(cx1/gs)*gs; gx <= cx2; gx += gs) {
+                    ctx.beginPath(); ctx.moveTo(gx, cy1); ctx.lineTo(gx, cy2); ctx.stroke();
+                }
+            }
+        }
+
+        // Helper: gambar tembok dengan efek 3D
+        function drawWallBlock(ctx, x, y, w, h) {
+            // Badan tembok
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(x, y, w, h);
+            // Highlight atas/kiri
+            ctx.fillStyle = '#334155';
+            ctx.fillRect(x, y, w, Math.min(4, h));
+            ctx.fillRect(x, y, Math.min(4, w), h);
+            // Shadow bawah/kanan
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(x, y + h - Math.min(3, h), w, Math.min(3, h));
+            ctx.fillRect(x + w - Math.min(3, w), y, Math.min(3, w), h);
+            // Strip tengah dekoratif
+            if (w > h && h >= 18) {
+                ctx.fillStyle = '#273549';
+                ctx.fillRect(x + 6, y + 6, w - 12, h - 12);
+            } else if (h > w && w >= 18) {
+                ctx.fillStyle = '#273549';
+                ctx.fillRect(x + 6, y + 6, w - 12, h - 12);
+            }
+        }
+
+        // Helper: gambar furnitur dengan bentuk detail
+        function drawFurniture(ctx, f) {
+            const { x, y, width: w, height: h, shape } = f;
+            ctx.save();
+            switch (shape) {
+
+                case 'bed': {
+                    // Rangka
+                    ctx.fillStyle = '#3d2b1f'; ctx.fillRect(x, y, w, h);
+                    // Headboard
+                    ctx.fillStyle = '#5d4037'; ctx.fillRect(x, y, w, 14);
+                    // Kasur
+                    ctx.fillStyle = '#e8eaf6'; ctx.fillRect(x + 3, y + 14, w - 6, h - 18);
+                    // Bantal
+                    ctx.fillStyle = '#9fa8da'; ctx.fillRect(x + 6, y + 16, w - 12, 16);
+                    // Selimut
+                    ctx.fillStyle = '#3949ab'; ctx.fillRect(x + 3, y + 38, w - 6, h - 44);
+                    ctx.fillStyle = '#283593'; ctx.fillRect(x + 3, y + 38, w - 6, 5);
+                    // Shadow
+                    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(x + 2, y + h - 3, w - 2, 3);
+                    break;
+                }
+
+                case 'cctv_desk': {
+                    // Meja
+                    ctx.fillStyle = '#263238'; ctx.fillRect(x, y + h - 14, w, 14);
+                    ctx.fillStyle = '#37474f'; ctx.fillRect(x, y + h - 17, w, 6);
+                    // Monitor tiap 48px
+                    const nMon = Math.max(1, Math.floor(w / 50));
+                    for (let i = 0; i < nMon; i++) {
+                        const mx = x + 8 + i * Math.floor(w / nMon), mw = 36, mh = h - 24;
+                        ctx.fillStyle = '#0a1628'; ctx.fillRect(mx, y + 2, mw, mh);
+                        ctx.fillStyle = '#0d2137'; ctx.fillRect(mx + 2, y + 4, mw - 4, mh - 4);
+                        // Garis data statis (bukan random - pakai pola deterministik)
+                        const barWidths = [28, 18, 24, 14, 20];
+                        for (let ln = 0; ln < 4; ln++) {
+                            ctx.fillStyle = `rgba(0,229,255,${0.15 + ln * 0.05})`;
+                            ctx.fillRect(mx + 4, y + 8 + ln * 8, barWidths[(i + ln) % 5], 4);
+                        }
+                        ctx.strokeStyle = '#00e5ff'; ctx.lineWidth = 0.5;
+                        ctx.strokeRect(mx, y + 2, mw, mh);
+                    }
+                    break;
+                }
+
+                case 'server_rack': {
+                    ctx.fillStyle = '#0d1117'; ctx.fillRect(x, y, w, h);
+                    ctx.fillStyle = '#161b22'; ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+                    const nUnit = Math.floor(h / 13);
+                    const statusColors = ['#00e676', '#e53935', '#00e676', '#fdd835', '#00e676'];
+                    for (let u = 0; u < nUnit; u++) {
+                        const uy = y + 3 + u * 13;
+                        ctx.fillStyle = '#0f2d4a'; ctx.fillRect(x + 3, uy, w - 6, 10);
+                        // LED
+                        ctx.fillStyle = statusColors[u % statusColors.length];
+                        ctx.beginPath(); ctx.arc(x + 9, uy + 5, 2.5, 0, Math.PI * 2); ctx.fill();
+                        // Drive strip
+                        ctx.fillStyle = 'rgba(100,180,255,0.1)';
+                        ctx.fillRect(x + 15, uy + 2, w - 22, 6);
+                    }
+                    ctx.strokeStyle = '#30363d'; ctx.lineWidth = 1.5; ctx.strokeRect(x, y, w, h);
+                    break;
+                }
+
+                case 'round_table': {
+                    const cx = x + w / 2, cy = y + h / 2, r = Math.min(w, h) / 2 - 2;
+                    // Shadow
+                    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+                    ctx.beginPath(); ctx.ellipse(cx + 4, cy + 5, r, r * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+                    // Kaki meja
+                    ctx.fillStyle = '#3e2723';
+                    ctx.beginPath(); ctx.ellipse(cx, cy, r, r * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+                    // Permukaan
+                    const tg = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.2, 0, cx, cy, r);
+                    tg.addColorStop(0, '#8d6e63'); tg.addColorStop(1, '#4e342e');
+                    ctx.fillStyle = tg;
+                    ctx.beginPath(); ctx.ellipse(cx, cy - 4, r - 3, (r - 3) * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+                    ctx.strokeStyle = '#6d4c41'; ctx.lineWidth = 1.5;
+                    ctx.beginPath(); ctx.ellipse(cx, cy - 4, r - 3, (r - 3) * 0.55, 0, 0, Math.PI * 2); ctx.stroke();
+                    break;
+                }
+
+                case 'cargo_box': {
+                    ctx.fillStyle = '#e65100'; ctx.fillRect(x, y, w, h);
+                    ctx.fillStyle = '#f57c00'; ctx.fillRect(x, y, w, h - 6);
+                    // Garis silang
+                    ctx.strokeStyle = '#bf360c'; ctx.lineWidth = 2.5;
+                    ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+                    ctx.beginPath();
+                    ctx.moveTo(x + 4, y + 4); ctx.lineTo(x + w - 4, y + h - 4);
+                    ctx.moveTo(x + w - 4, y + 4); ctx.lineTo(x + 4, y + h - 4);
+                    ctx.stroke();
+                    // Label
+                    ctx.fillStyle = '#ffcc02'; ctx.font = 'bold 8px Arial'; ctx.textAlign = 'center';
+                    ctx.fillText('CARGO', x + w / 2, y + h / 2 + 3);
+                    ctx.textAlign = 'start';
+                    break;
+                }
+
+                case 'reactor_core': {
+                    const rx = x + w / 2, ry = y + h / 2, rr = Math.min(w, h) / 2 - 6;
+                    // Glow luar
+                    const gl = ctx.createRadialGradient(rx, ry, rr * 0.2, rx, ry, rr * 1.5);
+                    gl.addColorStop(0, 'rgba(0,230,118,0.5)'); gl.addColorStop(1, 'rgba(0,100,40,0)');
+                    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(rx, ry, rr * 1.5, 0, Math.PI * 2); ctx.fill();
+                    // Casing
+                    ctx.fillStyle = '#1c2c1c'; ctx.beginPath(); ctx.arc(rx, ry, rr, 0, Math.PI * 2); ctx.fill();
+                    // Ring luar
+                    ctx.strokeStyle = '#00c853'; ctx.lineWidth = 4;
+                    ctx.beginPath(); ctx.arc(rx, ry, rr - 5, 0, Math.PI * 2); ctx.stroke();
+                    ctx.strokeStyle = '#69f0ae'; ctx.lineWidth = 1.5;
+                    ctx.beginPath(); ctx.arc(rx, ry, rr - 12, 0, Math.PI * 2); ctx.stroke();
+                    // Core gradient
+                    const cg = ctx.createRadialGradient(rx, ry, 0, rx, ry, rr - 16);
+                    cg.addColorStop(0, '#ccff90'); cg.addColorStop(0.5, '#00e676'); cg.addColorStop(1, '#00c853');
+                    ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(rx, ry, rr - 16, 0, Math.PI * 2); ctx.fill();
+                    // Tanda bahaya
+                    ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.font = 'bold 12px Arial'; ctx.textAlign = 'center';
+                    ctx.fillText('☢', rx, ry + 5);
+                    ctx.textAlign = 'start';
+                    break;
+                }
+
+                case 'bookshelf': {
+                    ctx.fillStyle = '#3e2723'; ctx.fillRect(x, y, w, h);
+                    // Buku deterministik berdasarkan posisi
+                    const bkColors = ['#e53935','#1e88e5','#43a047','#fb8c00','#8e24aa','#00acc1','#f4511e','#6d4c41'];
+                    let bpos = x + 2, seed = (x * 7 + y * 13) & 0xFFFF;
+                    while (bpos < x + w - 5) {
+                        seed = (seed * 1664525 + 1013904223) & 0xFFFF;
+                        const bw = (seed & 0x7) + 5;
+                        ctx.fillStyle = bkColors[seed % bkColors.length];
+                        ctx.fillRect(bpos, y + 2, bw, h - 4);
+                        // Judul buku (garis terang)
+                        ctx.fillStyle = 'rgba(255,255,255,0.2)';
+                        ctx.fillRect(bpos + 1, y + 4, bw - 2, 3);
+                        bpos += bw + 2;
+                    }
+                    // Tepi rak
+                    ctx.fillStyle = '#6d4c41'; ctx.fillRect(x, y + h - 5, w, 5);
+                    ctx.fillStyle = '#6d4c41'; ctx.fillRect(x, y, w, 3);
+                    break;
+                }
+
+                case 'plant_pot': {
+                    // Pot tanah liat
+                    ctx.fillStyle = '#bf360c';
+                    ctx.beginPath();
+                    ctx.moveTo(x + w * 0.2, y + h * 0.45);
+                    ctx.lineTo(x + w * 0.8, y + h * 0.45);
+                    ctx.lineTo(x + w * 0.72, y + h);
+                    ctx.lineTo(x + w * 0.28, y + h);
+                    ctx.closePath(); ctx.fill();
+                    // Pinggir pot
+                    ctx.fillStyle = '#d84315';
+                    ctx.fillRect(x + w * 0.15, y + h * 0.4, w * 0.7, 8);
+                    // Tanah
+                    ctx.fillStyle = '#3e2723';
+                    ctx.fillRect(x + w * 0.22, y + h * 0.47, w * 0.56, 8);
+                    // Daun-daun (deterministik)
+                    const leafCols = ['#2e7d32','#388e3c','#43a047','#1b5e20','#66bb6a'];
+                    for (let lf = 0; lf < 5; lf++) {
+                        const angle = (lf / 5) * Math.PI * 2 - Math.PI / 2;
+                        const lx = x + w / 2 + Math.cos(angle) * w * 0.28;
+                        const ly = y + h * 0.35 + Math.sin(angle) * h * 0.2;
+                        ctx.fillStyle = leafCols[lf];
+                        ctx.beginPath();
+                        ctx.ellipse(lx, ly, w * 0.18, h * 0.14, angle, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    // Batang
+                    ctx.strokeStyle = '#558b2f'; ctx.lineWidth = 2;
+                    ctx.beginPath(); ctx.moveTo(x + w / 2, y + h * 0.47); ctx.lineTo(x + w / 2, y + h * 0.3); ctx.stroke();
+                    break;
+                }
+
+                default: {
+                    ctx.fillStyle = '#37474f'; ctx.fillRect(x, y, w, h);
+                    ctx.strokeStyle = '#546e7a'; ctx.lineWidth = 1; ctx.strokeRect(x, y, w, h);
+                }
+            }
+            ctx.restore();
+        }
+
+        // --- Karakter Kucing ---
+        // --- Karakter Kucing ---
+        function drawCat(ctx, p, isSelf) {
+            ctx.save();
+            ctx.globalAlpha = (p.isAlive === false) ? 0.4 : 1.0;
+
+            // Body
+            ctx.fillStyle = p.color;
+            ctx.fillRect(p.x, p.y, 30, 30);
+
+            // Outline for self
+            if (isSelf) {
+                ctx.strokeStyle = "#55efc4";
+                ctx.lineWidth = 2;
+                ctx.strokeRect(p.x, p.y, 30, 30);
+            }
+
+            // Ears
+            ctx.fillStyle = p.color;
+            // Left Ear
+            ctx.beginPath();
+            ctx.moveTo(p.x + 2, p.y);
+            ctx.lineTo(p.x + 8, p.y - 10);
+            ctx.lineTo(p.x + 14, p.y);
+            ctx.fill();
+            // Right Ear
+            ctx.beginPath();
+            ctx.moveTo(p.x + 16, p.y);
+            ctx.lineTo(p.x + 22, p.y - 10);
+            ctx.lineTo(p.x + 28, p.y);
+            ctx.fill();
+
+            // Eyes (Titik dua)
+            ctx.fillStyle = "black";
+            ctx.beginPath();
+            ctx.arc(p.x + 10, p.y + 10, 2.5, 0, Math.PI * 2);
+            ctx.arc(p.x + 20, p.y + 10, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Name
+            ctx.fillStyle = isSelf ? "#55efc4" : "white";
+            ctx.font = "bold 10px Poppins";
+            ctx.textAlign = "center";
+            ctx.fillText((p.name || "PLAYER") + (isSelf ? " (YOU)" : ""), p.x + 15, p.y - 15);
+
+            // Dead Status
+            if (!p.isAlive) {
+                ctx.fillStyle = "#ff4757";
+                ctx.font = "900 10px Poppins";
+                ctx.fillText("DEAD", p.x + 15, p.y - 28);
+            }
+
+            ctx.restore();
+        }
+
+        let audioCtx;
+        let alarmOscillator;
+        let alarmGain;
+        let alarmInterval;
+
+        // --- WebRTC Voice Chat Variables ---
+        let localStream;
+        let peerConnections = {};
+        let isMicOn = false;
+        const rtcConfig = {
+            iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+        };
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function startAlarm() {
+            try {
+                if (!audioCtx) initAudio();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                if (alarmInterval) return;
+
+                alarmOscillator = audioCtx.createOscillator();
+                alarmGain = audioCtx.createGain();
+                alarmOscillator.type = 'square';
+                alarmOscillator.connect(alarmGain);
+                alarmGain.connect(audioCtx.destination);
+                alarmGain.gain.value = 0.05;
+                alarmOscillator.frequency.value = 400;
+                alarmOscillator.start();
+
+                let high = false;
+                alarmInterval = setInterval(() => {
+                    if (!alarmOscillator) return;
+                    alarmOscillator.frequency.setValueAtTime(high ? 400 : 600, audioCtx.currentTime);
+                    high = !high;
+                }, 600);
+            } catch (e) {
+                console.log("Audio alarm ditahan oleh browser:", e);
+            }
+        }
+
+        function stopAlarm() {
+            if (alarmInterval) {
+                clearInterval(alarmInterval);
+                alarmInterval = null;
+            }
+            if (alarmOscillator) {
+                try { alarmOscillator.stop(); } catch (e) { }
+                alarmOscillator.disconnect();
+                alarmOscillator = null;
+            }
+        }
+
+
+
+
+        function showEmergencyAnimation(type) {
+            const alert = document.getElementById('emergencyAlert');
+            const title = document.getElementById('emergencyTitle');
+
+            if (type === 'REPORT') {
+                title.innerText = "BODY REPORTED";
+                alert.style.background = "rgba(255, 0, 0, 0.9)";
+            } else {
+                title.innerText = "EMERGENCY MEETING";
+                alert.style.background = "rgba(255, 100, 0, 0.9)";
+            }
+
+            alert.style.display = 'flex';
+            startAlarm();
+
+            setTimeout(() => {
+                alert.style.display = 'none';
+                stopAlarm();
+            }, 3000);
+        }
+
+        // --- Voice Chat Logic ---
+        async function initVoice() {
+            try {
+                if (!localStream) {
+                    localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+                    console.log("Mic akses diberikan");
+                }
+            } catch (err) {
+                console.error("Gagal akses mic:", err);
+                alert("Gagal mengakses mikrofon. Pastikan Anda mengizinkan akses mic di browser.");
+                isMicOn = false;
+                updateMicUI();
+            }
+        }
+
+        async function toggleMic() {
+            if (!isMicOn) {
+                await initVoice();
+                isMicOn = true;
+                // Enable audio tracks
+                if (localStream) {
+                    localStream.getAudioTracks().forEach(track => track.enabled = true);
+                }
+                // Call everyone in the meeting
+                Object.keys(players).forEach(id => {
+                    if (id !== socket.id && players[id].isAlive) {
+                        callPlayer(id);
+                    }
+                });
+            } else {
+                forceStopMic();
+            }
+            updateMicUI();
+        }
+
+        function forceStopMic() {
+            isMicOn = false;
+            // Disable audio tracks
+            if (localStream) {
+                localStream.getAudioTracks().forEach(track => track.enabled = false);
+            }
+            // Close connections
+            Object.keys(peerConnections).forEach(id => {
+                try {
+                    peerConnections[id].close();
+                } catch (e) { }
+                delete peerConnections[id];
+            });
+            updateMicUI();
+        }
+
+        function updateMicUI() {
+            const btn = document.getElementById('micBtn');
+            const status = document.getElementById('micStatus');
+            const icon = document.getElementById('micIcon');
+
+            if (isMicOn) {
+                btn.classList.add('mic-active');
+                status.innerText = "ON";
+                icon.innerText = "🎙️";
+            } else {
+                btn.classList.remove('mic-active');
+                status.innerText = "OFF";
+                icon.innerText = "🔇";
+            }
+        }
+
+        async function callPlayer(id) {
+            if (peerConnections[id]) return;
+
+            const pc = new RTCPeerConnection(rtcConfig);
+            peerConnections[id] = pc;
+
+            localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+
+            pc.onicecandidate = (event) => {
+                if (event.candidate) {
+                    socket.emit('voice-signal', { targetId: id, signal: { candidate: event.candidate } });
+                }
+            };
+
+            pc.ontrack = (event) => {
+                const remoteAudio = new Audio();
+                remoteAudio.srcObject = event.streams[0];
+                remoteAudio.play();
+            };
+
+            const offer = await pc.createOffer();
+            await pc.setLocalDescription(offer);
+            socket.emit('voice-signal', { targetId: id, signal: { sdp: pc.localDescription } });
+        }
+
+        socket.on('voice-signal', async (data) => {
+            const { senderId, signal } = data;
+
+            if (!peerConnections[senderId]) {
+                const pc = new RTCPeerConnection(rtcConfig);
+                peerConnections[senderId] = pc;
+
+                if (localStream) {
+                    localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+                }
+
+                pc.onicecandidate = (event) => {
+                    if (event.candidate) {
+                        socket.emit('voice-signal', { targetId: senderId, signal: { candidate: event.candidate } });
+                    }
+                };
+
+                pc.ontrack = (event) => {
+                    const remoteAudio = new Audio();
+                    remoteAudio.srcObject = event.streams[0];
+                    remoteAudio.play();
+                };
+            }
+
+            const pc = peerConnections[senderId];
+
+            if (signal.sdp) {
+                await pc.setRemoteDescription(new RTCSessionDescription(signal.sdp));
+                if (signal.sdp.type === 'offer') {
+                    const answer = await pc.createAnswer();
+                    await pc.setLocalDescription(answer);
+                    socket.emit('voice-signal', { targetId: senderId, signal: { sdp: pc.localDescription } });
+                }
+            } else if (signal.candidate) {
+                try {
+                    await pc.addIceCandidate(new RTCIceCandidate(signal.candidate));
+                } catch (e) {
+                    console.error("Gagal add ICE candidate", e);
+                }
+            }
+        });
+
+        function joinGame() {
+            initAudio(); // Inisialisasi audio saat interaksi pertama
+            let nameInput = document.getElementById('playerNameInput').value.trim();
+            if (!nameInput) nameInput = "Kucing " + Math.floor(Math.random() * 1000);
+            socket.emit('setPlayerName', nameInput);
+            document.getElementById('nameInputUI').style.display = 'none';
+        }
+
+        const walls = [
+            // Outer boundaries (Expanded)
+            { x: -1200, y: -800, width: 3000, height: 20 }, // Top
+            { x: -1200, y: 1200, width: 3000, height: 20 }, // Bottom
+            { x: -1200, y: -800, width: 20, height: 2020 }, // Left
+            { x: 1800, y: -800, width: 20, height: 2020 }, // Right
+
+            // Hallway Upper Walls
+            { x: -800, y: 0, width: 300, height: 20 },
+            { x: -300, y: 0, width: 400, height: 20 },
+            { x: 300, y: 0, width: 400, height: 20 },
+            { x: 900, y: 0, width: 300, height: 20 },
+
+            // Hallway Lower Walls
+            { x: -800, y: 200, width: 300, height: 20 },
+            { x: -300, y: 200, width: 400, height: 20 },
+            { x: 300, y: 200, width: 400, height: 20 },
+            { x: 900, y: 200, width: 300, height: 20 },
+
+            // Vertical Partitions
+            { x: -200, y: -800, width: 20, height: 300 },
+            { x: -200, y: -300, width: 20, height: 300 },
+            { x: 500, y: -800, width: 20, height: 300 },
+            { x: 500, y: -300, width: 20, height: 300 },
+            { x: -200, y: 200, width: 20, height: 400 },
+            { x: -200, y: 800, width: 20, height: 400 },
+            { x: 500, y: 200, width: 20, height: 400 },
+            { x: 500, y: 800, width: 20, height: 400 },
+
+            // New Room: Reactor (Left)
+            { x: -1200, y: -400, width: 400, height: 20 },
+            { x: -1200, y: 400, width: 400, height: 20 },
+            { x: -1200, y: -400, width: 20, height: 800 },
+
+            // New Room: Library (Top Right)
+            { x: 1200, y: -800, width: 600, height: 20 },
+            { x: 1800, y: -800, width: 20, height: 600 },
+            { x: 1200, y: -200, width: 600, height: 20 },
+
+            // New Room: Greenhouse (Bot Right)
+            { x: 1200, y: 200, width: 600, height: 20 },
+            { x: 1800, y: 200, width: 20, height: 600 },
+            { x: 1200, y: 800, width: 600, height: 20 },
+        ];
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Misi sebagai perabotan (15 Soal Unik & Berbeda)
+        const tasks = [
+            // TIPE ABCD (1-5)
+            { id: 1, name: "ABCD: Mad Thabi'i", x: -1000, y: -300, width: 80, height: 80, type: 'tahsin', completed: false, shape: 'machine' },
+            { id: 2, name: "ABCD: Muttashil", x: -1000, y: 300, width: 80, height: 80, type: 'tahsin', completed: false, shape: 'computer' },
+            { id: 3, name: "ABCD: Munfashil", x: -600, y: -400, width: 100, height: 60, type: 'tahsin', completed: false, shape: 'table' },
+            { id: 4, name: "ABCD: Arid Lissukun", x: 100, y: -600, width: 80, height: 80, type: 'tahsin', completed: false, shape: 'computer' },
+            { id: 5, name: "ABCD: Mad Iwad", x: 400, y: -600, width: 80, height: 80, type: 'tahsin', completed: false, shape: 'machine' },
+            
+            // TIPE KABEL (6-10) - Materi Berbeda Tiap Titik
+            { id: 6, name: "KABEL: Dasar Mad", x: 1500, y: -600, width: 100, height: 100, type: 'wire', completed: false, shape: 'machine' },
+            { id: 7, name: "KABEL: Mad Lanjutan", x: 1500, y: -400, width: 100, height: 100, type: 'wire', completed: false, shape: 'machine' },
+            { id: 8, name: "KABEL: Mad Shilah & Farq", x: -600, y: 600, width: 80, height: 80, type: 'wire', completed: false, shape: 'machine' },
+            { id: 9, name: "KABEL: Huruf Mad", x: -1000, y: 900, width: 120, height: 120, type: 'wire', completed: false, shape: 'machine' },
+            { id: 10, name: "KABEL: Mad Lazim Kilmi", x: -100, y: 700, width: 150, height: 80, type: 'wire', completed: false, shape: 'table' },
+            
+            // TIPE TEBAK HURUF (11-15) - Target Berbeda
+            { id: 11, name: "TEBAK: Cari Alif", x: 400, y: 700, width: 150, height: 80, type: 'guessMad', completed: false, shape: 'table' },
+            { id: 12, name: "TEBAK: Cari Wawu", x: 900, y: 900, width: 120, height: 120, type: 'guessMad', completed: false, shape: 'table' },
+            { id: 13, name: "TEBAK: Cari Ya", x: 1500, y: 400, width: 100, height: 100, type: 'guessMad', completed: false, shape: 'machine' },
+            { id: 14, name: "TEBAK: Cari Hamzah", x: 1500, y: 700, width: 100, height: 100, type: 'guessMad', completed: false, shape: 'machine' },
+            { id: 15, name: "TEBAK: Semua Huruf Mad", x: 1100, y: 0, width: 80, height: 120, type: 'guessMad', completed: false, shape: 'machine' }
+        ];
+
+        // Perabotan murni
+        const furnitures = [
+            { x: -700, y: -700, width: 60, height: 100, shape: 'bed' },
+            { x: -500, y: -700, width: 60, height: 100, shape: 'bed' },
+            { x: 100, y: -600, width: 200, height: 60, shape: 'cctv_desk' },
+            { x: 100, y: -400, width: 200, height: 60, shape: 'cctv_desk' },
+            { x: -700, y: 500, width: 60, height: 150, shape: 'server_rack' },
+            { x: -500, y: 500, width: 60, height: 150, shape: 'server_rack' },
+            { x: -50, y: 600, width: 120, height: 120, shape: 'round_table' },
+            { x: 150, y: 600, width: 120, height: 120, shape: 'round_table' },
+            { x: 350, y: 600, width: 120, height: 120, shape: 'round_table' },
+            { x: 700, y: 600, width: 100, height: 100, shape: 'cargo_box' },
+            { x: 800, y: 700, width: 100, height: 100, shape: 'cargo_box' },
+            { x: 900, y: 500, width: 100, height: 100, shape: 'cargo_box' },
+            { x: 1000, y: 900, width: 100, height: 100, shape: 'cargo_box' },
+            // New Decoration
+            { x: -1100, y: -100, width: 200, height: 200, shape: 'reactor_core' },
+            { x: 1300, y: -700, width: 400, height: 40, shape: 'bookshelf' },
+            { x: 1300, y: -500, width: 400, height: 40, shape: 'bookshelf' },
+            { x: 1400, y: 300, width: 80, height: 80, shape: 'plant_pot' },
+            { x: 1600, y: 600, width: 80, height: 80, shape: 'plant_pot' },
+        ];
+
+        // Ventilasi
+        const vents = [
+            { id: 1, x: -700, y: -100, connectedTo: [2, 3, 6] }, // MedBay
+            { x: 100, y: -700, id: 2, connectedTo: [1, 3, 7] }, // Admin
+            { x: 800, y: 1000, id: 3, connectedTo: [1, 2, 8] }, // Storage
+            { x: -700, y: 1000, id: 4, connectedTo: [5, 6] }, // Electrical
+            { x: 900, y: -700, id: 5, connectedTo: [4, 7] }, // Weapons
+            { x: -1100, y: 300, id: 6, connectedTo: [1, 4] }, // Reactor
+            { x: 1600, y: -700, id: 7, connectedTo: [2, 5] }, // Library
+            { x: 1600, y: 700, id: 8, connectedTo: [3] },    // Greenhouse
+        ];
+
+        let isAnswering = false;
+        let completedTasks = new Set();
+        let players = {};
+        let myRole = 'spectator';
+        let isMeeting = false;
+        let pAngle = 0;
+
+        // === SISTEM DETEKSI ZONA & HUD FADE ===
+        const ZONES = [
+            { name: '⚛  Reactor',    color: '#00e676', x1: -1200, y1: -800, x2: -800,  y2: 1200 },
+            { name: '🔬 Med Bay',    color: '#64b5f6', x1: -800,  y1: -800, x2: -200,  y2:    0 },
+            { name: '☕ Cafeteria',  color: '#ffb74d', x1: -400,  y1: -400, x2:  500,  y2:  400 },
+            { name: '📦 Storage',    color: '#ff8a65', x1:  500,  y1:  200, x2: 1200,  y2: 1200 },
+            { name: '📚 Perpustakaan', color: '#ce93d8', x1: 1200, y1: -800, x2: 1800, y2: -200 },
+            { name: '🌿 Greenhouse', color: '#a5d6a7', x1: 1200,  y1:  200, x2: 1800,  y2:  800 },
+            { name: '🚀 Main Hall',  color: '#b0bec5', x1: -800,  y1:    0, x2: 1200,  y2:  200 },
+        ];
+
+        let roomHUD = { text: '', color: '#fff', alpha: 0, timer: 0 };
+        let lastRoom = '';
+
+        function detectRoom(px, py) {
+            for (const z of ZONES) {
+                if (px >= z.x1 && px <= z.x2 && py >= z.y1 && py <= z.y2) return z;
+            }
+            return null;
+        }
+
+        function updateRoomHUD(dt) {
+            const p = players[socket.id];
+            if (!p) return;
+            const zone = detectRoom(p.x, p.y);
+            const name = zone ? zone.name : '';
+            if (name && name !== lastRoom) {
+                lastRoom = name;
+                roomHUD.text  = name;
+                roomHUD.color = zone.color;
+                roomHUD.alpha = 0;
+                roomHUD.timer = 2800; // ms total
+            }
+            if (roomHUD.timer > 0) {
+                roomHUD.timer -= dt;
+                const t = roomHUD.timer;
+                // Fade in 400ms, hold, fade out 600ms
+                if (t > 2400)       roomHUD.alpha = (2800 - t) / 400;       // fade in
+                else if (t > 600)   roomHUD.alpha = 1;                       // hold
+                else                roomHUD.alpha = t / 600;                  // fade out
+                if (roomHUD.timer <= 0) { roomHUD.alpha = 0; roomHUD.timer = 0; }
+            }
+        }
+
+        function drawRoomHUD(canvasEl) {
+            if (roomHUD.alpha <= 0) return;
+            const c = canvasEl.getContext('2d');
+            c.save();
+            c.globalAlpha = roomHUD.alpha;
+
+            // Minimap ada di x = width-230, y=30 → HUD di sebelah kirinya
+            const mmX = canvasEl.width - 230; // kiri mini map
+            const mmY = 30;
+
+            const text = roomHUD.text;
+            c.font = '600 18px Poppins, sans-serif';
+            const tw = c.measureText(text).width;
+            const dotR = 5;
+            const pad = 14;
+            const pillW = dotR * 2 + 10 + tw + pad * 2;
+            const pillH = 36;
+            const pillX = mmX - pillW - 12; // 12px gap dari minimap
+            const pillY = mmY;
+
+            // Shadow lembut
+            c.shadowColor = roomHUD.color;
+            c.shadowBlur = 12;
+
+            // Pill background
+            c.fillStyle = 'rgba(8, 10, 20, 0.75)';
+            c.beginPath();
+            c.roundRect(pillX, pillY, pillW, pillH, 10);
+            c.fill();
+            c.shadowBlur = 0;
+
+            // Border warna zona
+            c.strokeStyle = roomHUD.color;
+            c.lineWidth = 1.5;
+            c.beginPath();
+            c.roundRect(pillX, pillY, pillW, pillH, 10);
+            c.stroke();
+
+            // Titik aksen (dot) di kiri
+            c.fillStyle = roomHUD.color;
+            c.beginPath();
+            c.arc(pillX + pad + dotR, pillY + pillH / 2, dotR, 0, Math.PI * 2);
+            c.fill();
+
+            // Teks nama ruangan
+            c.fillStyle = '#ffffff';
+            c.font = '600 18px Poppins, sans-serif';
+            c.textBaseline = 'middle';
+            c.fillText(text, pillX + pad + dotR * 2 + 10, pillY + pillH / 2);
+            c.textBaseline = 'alphabetic';
+
+            c.restore();
+        }
+
+        // Input Keyboard
+        const keys = {};
+        window.onkeydown = (e) => { keys[e.key] = true; };
+        window.onkeyup = (e) => { keys[e.key] = false; };
+        window.onblur = () => clearKeys();
+
+        function clearKeys() {
+            for (let k in keys) keys[k] = false;
+        }
+
+        // --- Socket Events ---
+
+        let isSabotaged = false;
+        socket.on('sabotageState', (state) => {
+            isSabotaged = state;
+            if (isSabotaged) {
+                startAlarm();
+            } else {
+                stopAlarm();
+            }
+        });
+
+        socket.on('currentPlayers', (serverPlayers) => { players = serverPlayers; });
+        socket.on('newPlayer', (newPlayer) => { players[newPlayer.id] = newPlayer; });
+        socket.on('playerMoved', (movedPlayer) => { players[movedPlayer.id] = movedPlayer; });
+        socket.on('playerDisconnected', (id) => { delete players[id]; });
+
+        let totalTasksPerPlayer = 10;
+        socket.on('gameStarted', (data) => {
+            // Check if data is new format {players, targetWinScore, totalTasksPerPlayer} or old format
+            if (data.players) {
+                players = data.players;
+                currentTargetScore = data.targetWinScore;
+                totalTasksPerPlayer = data.totalTasksPerPlayer || 10;
+            } else {
+                players = data;
+            }
+
+            myRole = players[socket.id]?.role || 'spectator';
+
+            document.getElementById('roleText').innerText = "Role: " + myRole.toUpperCase();
+            document.getElementById('startBtn').style.display = 'none';
+
+            if (myRole === 'impostor') {
+                // killBtn and sabotageBtn will be handled by updateUI()
+            }
+
+            // Update tampilan skor awal
+            completedTasks.clear(); // Reset tugas saat game baru
+            tasks.forEach(t => t.completed = false); // Reset status tugas
+            updateScoreUI();
+        });
+
+        let currentTargetScore = 0;
+        socket.on('scoreUpdate', (score, target) => {
+            if (target) currentTargetScore = target; // Update target jika ada
+            updateScoreUI(score);
+        });
+
+        function updateScoreUI(serverScore) {
+            let scoreEl = document.getElementById('scoreText');
+            if (!scoreEl) return;
+
+            if (myRole === 'impostor') {
+                scoreEl.style.display = 'none';
+            } else {
+                scoreEl.style.display = 'block';
+                // Tampilkan progress personal (0/15) sesuai jumlah soal yang diselesaikan di client ini
+                scoreEl.innerText = `My Tasks: ${completedTasks.size} / ${totalTasksPerPlayer}`;
+            }
+        }
+
+
+        socket.on('playerKilled', (targetId) => {
+            if (targetId === socket.id) {
+                alert("DIED: Kamu dibunuh!");
+                document.getElementById('reportBtn').style.display = 'none';
+                if (myRole === 'impostor') {
+                    document.getElementById('killBtn').style.display = 'none';
+                }
+            }
+            if (players[targetId]) {
+                players[targetId].isAlive = false;
+            }
+        });
+
+        socket.on('error', (msg) => {
+            alert(msg);
+        });
+
+        socket.on('discussionStarted', (data) => {
+            isMeeting = true;
+            players = data.players;
+
+            let me = players[socket.id];
+            if (me && me.isAlive) {
+                document.getElementById('discussionOverlay').style.display = 'flex';
+                document.getElementById('timerText').innerText = data.time + "s";
+                document.getElementById('chatMessages').innerHTML = ""; // Clear chat
+                document.getElementById('skipVoteBtn').disabled = false;
+                document.getElementById('skipVoteBtn').innerText = "SKIP VOTE";
+                buildVoteList();
+            } else {
+                document.getElementById('discussionOverlay').style.display = 'none';
+                showNotification("EMERGENCY MEETING DIMULAI! (Anda hantu, silakan bebas berkeliling)");
+            }
+        });
+
+        socket.on('meetingTick', (timeLeft) => {
+            document.getElementById('timerText').innerText = timeLeft + "s";
+        });
+
+        socket.on('voteCast', (data) => {
+            const { voterId, targetId } = data;
+            let badge = document.getElementById(`voted-badge-${voterId}`);
+            if (badge) {
+                let targetName = targetId === 'skip' ? "SKIP" : (players[targetId]?.name || "???");
+                badge.innerText = "VOTED FOR: " + targetName;
+                badge.style.display = 'inline-block';
+            }
+        });
+
+        socket.on('meetingChat', (msgData) => {
+            let chatBox = document.getElementById('chatMessages');
+            let msgEl = document.createElement('div');
+            msgEl.style.padding = "8px 12px";
+            msgEl.style.borderRadius = "8px";
+            msgEl.style.maxWidth = "80%";
+            msgEl.style.alignSelf = msgData.senderId === socket.id ? "flex-end" : "flex-start";
+            msgEl.style.background = msgData.senderId === socket.id ? "rgba(108, 92, 231, 0.3)" : "rgba(255, 255, 255, 0.1)";
+            msgEl.style.borderLeft = `4px solid ${msgData.color}`;
+
+            let nameColor = msgData.isAlive ? msgData.color : "#aaa";
+            msgEl.innerHTML = `<strong style="color:${nameColor}; font-size: 0.85em;">${msgData.senderName} ${!msgData.isAlive ? '(GHOST)' : ''}</strong><br><span style="font-size: 0.95em;">${msgData.text}</span>`;
+
+            chatBox.appendChild(msgEl);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        });
+
+        socket.on('discussionEnded', (result) => {
+            isMeeting = false;
+            players = result.players || players;
+
+            // Matikan mic otomatis jika menyala
+            forceStopMic();
+
+            document.getElementById('discussionOverlay').style.display = 'none';
+            
+            // Tampilkan layar ejeksi jika ada yang keluar
+            if (result.ejectedId && result.ejectedId !== 'skip') {
+                showEjectionScreen(result.ejectedId, result.resultMessage);
+            } else {
+                showNotification(`MEETING BERAKHIR! ${result.resultMessage}`, 5000);
+            }
+
+            // Izinkan gerak setelah animasi selesai (5 detik) untuk SEMUA pemain (hidup/arwah)
+            setTimeout(() => {
+                isAnswering = false;
+                clearKeys();
+            }, 5000);
+        });
+
+        function showEjectionScreen(ejectedId, message) {
+            const ui = document.getElementById('ejectionUI');
+            const text = document.getElementById('ejectionText');
+            const canvasEject = document.getElementById('ejectionCanvas');
+            const ctxEject = canvasEject.getContext('2d');
+            const p = players[ejectedId];
+
+            if (!p) return;
+
+            isAnswering = true; // Kunci gerakan
+            text.innerText = message;
+            ui.style.display = 'flex';
+
+            // Draw character on ejection canvas
+            ctxEject.clearRect(0, 0, 100, 100);
+            drawCat(ctxEject, { ...p, x: 35, y: 35 }, false); // Posisi tengah canvas 100x100
+
+            // Background Bintang Sederhana
+            const stars = document.getElementById('starsBackground');
+            stars.innerHTML = "";
+            for (let i = 0; i < 50; i++) {
+                const star = document.createElement('div');
+                star.style.position = 'absolute';
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.width = '2px';
+                star.style.height = '2px';
+                star.style.background = 'white';
+                star.style.opacity = Math.random();
+                stars.appendChild(star);
+            }
+
+            setTimeout(() => {
+                ui.style.display = 'none';
+            }, 5000);
+        }
+
+        function showNotification(msg, duration = 3000) {
+            const el = document.getElementById('gameNotification');
+            el.innerText = msg;
+            el.style.display = 'block';
+            setTimeout(() => { el.style.display = 'none'; }, duration);
+        }
+
+        function buildVoteList() {
+            const voteList = document.getElementById('voteList');
+            voteList.innerHTML = "";
+            let me = players[socket.id];
+            let amIAlive = me && me.isAlive;
+
+            if (!amIAlive) {
+                document.getElementById('skipVoteBtn').disabled = true;
+                document.getElementById('skipVoteBtn').innerText = "GHOST CAN'T VOTE";
+            }
+
+            Object.values(players).forEach(p => {
+                let pDiv = document.createElement('div');
+                pDiv.style.display = "flex";
+                pDiv.style.justifyContent = "space-between";
+                pDiv.style.alignItems = "center";
+                pDiv.style.background = "rgba(255,255,255,0.05)";
+                pDiv.style.padding = "10px 15px";
+                pDiv.style.borderRadius = "8px";
+
+                let infoDiv = document.createElement('div');
+                infoDiv.style.display = "flex";
+                infoDiv.style.alignItems = "center";
+                infoDiv.style.gap = "10px";
+
+                let colorBox = document.createElement('div');
+                colorBox.style.width = "20px";
+                colorBox.style.height = "20px";
+                colorBox.style.background = p.color;
+                colorBox.style.borderRadius = "4px";
+
+                let nameText = document.createElement('span');
+                nameText.innerText = p.name + (p.id === socket.id ? " (You)" : "");
+                if (!p.isAlive) {
+                    nameText.style.textDecoration = "line-through";
+                    nameText.style.color = "#aaa";
+                }
+
+                let votedBadge = document.createElement('span');
+                votedBadge.id = `voted-badge-${p.id}`;
+                votedBadge.innerText = "VOTED";
+                votedBadge.style.fontSize = "10px";
+                votedBadge.style.background = "#2ecc71";
+                votedBadge.style.padding = "2px 6px";
+                votedBadge.style.borderRadius = "4px";
+                votedBadge.style.display = "none"; // Hide by default each meeting
+                votedBadge.style.marginLeft = "5px";
+
+                infoDiv.appendChild(colorBox);
+                infoDiv.appendChild(nameText);
+                infoDiv.appendChild(votedBadge);
+
+                let voteBtn = document.createElement('button');
+                voteBtn.innerText = "VOTE";
+                voteBtn.style.padding = "8px 15px";
+                voteBtn.style.margin = "0";
+                voteBtn.style.fontSize = "12px";
+
+                if (!amIAlive || me.hasVoted || !p.isAlive) {
+                    voteBtn.disabled = true;
+                    voteBtn.style.background = "rgba(255,255,255,0.1)";
+                    voteBtn.style.color = "#888";
+                } else {
+                    voteBtn.onclick = () => submitVote(p.id);
+                    voteBtn.style.background = "var(--danger)";
+                }
+
+                pDiv.appendChild(infoDiv);
+                pDiv.appendChild(voteBtn);
+                voteList.appendChild(pDiv);
+            });
+        }
+
+        function submitVote(targetId) {
+            let me = players[socket.id];
+            if (!me || !me.isAlive || me.hasVoted) return;
+
+            socket.emit('submitVote', targetId);
+            me.hasVoted = true;
+
+            // Update UI Buttons
+            document.getElementById('skipVoteBtn').disabled = true;
+            document.getElementById('skipVoteBtn').innerText = "VOTED!";
+
+            // Rebuild list to disable all vote buttons
+            buildVoteList();
+        }
+
+        function sendChatMessage() {
+            let input = document.getElementById('chatInput');
+            let msg = input.value.trim();
+            if (msg) {
+                socket.emit('meetingChat', msg);
+                input.value = "";
+            }
+        }
+
+        // Allow Enter to send chat
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && isMeeting && document.activeElement === document.getElementById('chatInput')) {
+                sendChatMessage();
+            }
+        });
+
+        socket.on('gameOver', (data) => {
+            document.getElementById('startBtn').style.display = 'inline-block';
+            document.getElementById('killBtn').style.display = 'none';
+            document.getElementById('reportBtn').style.display = 'none';
+            document.getElementById('ventBtn').style.display = 'none';
+            document.getElementById('sabotageBtn').style.display = 'none';
+
+            const screen = document.getElementById('winScreen');
+            const title = document.getElementById('winnerTeam');
+            const reason = document.getElementById('winReason');
+
+            if (title && reason && screen) {
+                title.innerText = data.winner;
+                title.style.color = (data.winner === 'IMPOSTORS') ? 'var(--danger)' : 'var(--secondary)';
+                reason.innerText = data.reason;
+                drawWinCharacter();
+                screen.style.display = 'flex';
+            }
+        });
+
+        function drawWinCharacter() {
+            const wCanvas = document.getElementById('winCanvas');
+            const wCtx = wCanvas.getContext('2d');
+            wCtx.clearRect(0, 0, wCanvas.width, wCanvas.height);
+            let p = players[socket.id];
+            if (!p) return;
+
+            // Draw large character body (kotak)
+            wCtx.fillStyle = p.color;
+            wCtx.beginPath();
+            if (wCtx.roundRect) wCtx.roundRect(35, 45, 80, 80, 10); else wCtx.fillRect(35, 45, 80, 80);
+            wCtx.fill();
+
+            wCtx.strokeStyle = "rgba(255,255,255,0.8)";
+            wCtx.lineWidth = 4;
+            if (wCtx.roundRect) wCtx.stroke(); else wCtx.strokeRect(35, 45, 80, 80);
+
+            // Telinga Kucing Kiri
+            wCtx.beginPath();
+            wCtx.moveTo(35 + 5, 45 + 5);
+            wCtx.lineTo(35 + 20, 45 - 20);
+            wCtx.lineTo(35 + 35, 45 + 5);
+            wCtx.fill();
+            wCtx.stroke();
+
+            // Telinga Kucing Kanan
+            wCtx.beginPath();
+            wCtx.moveTo(115 - 5, 45 + 5);
+            wCtx.lineTo(115 - 20, 45 - 20);
+            wCtx.lineTo(115 - 35, 45 + 5);
+            wCtx.fill();
+            wCtx.stroke();
+
+            // Mata Kucing (Hanya titik hitam)
+            wCtx.fillStyle = "black";
+            wCtx.beginPath();
+            wCtx.arc(35 + 25, 45 + 30, 6, 0, Math.PI * 2);
+            wCtx.arc(35 + 55, 45 + 30, 6, 0, Math.PI * 2);
+            wCtx.fill();
+
+            // Mulut dihilangkan agar cuma mata titik dua
+        }
+
+        // --- UI Functions ---
+
+        function startGame() {
+            socket.emit('startGame');
+        }
+
+        function sendKill() {
+            socket.emit('requestKill');
+        }
+
+        function sendReport() {
+            if (players[socket.id] && players[socket.id].isAlive) {
+                socket.emit('emergencyMeeting');
+            }
+        }
+
+        // --- Variabel tambahan Venting ---
+        let nearbyVent = null;
+        function sendVent() {
+            let myPlayer = players[socket.id];
+            if (myRole === 'impostor' && myPlayer && myPlayer.isAlive && nearbyVent) {
+                let targetVentId = nearbyVent.connectedTo[Math.floor(Math.random() * nearbyVent.connectedTo.length)];
+                let targetVent = vents.find(x => x.id === targetVentId);
+                if (targetVent) {
+                    myPlayer.x = targetVent.x;
+                    myPlayer.y = targetVent.y;
+                    socket.emit('playerMovement', { x: myPlayer.x, y: myPlayer.y });
+                }
+            }
+        }
+
+        function sendSabotage() {
+            socket.emit('triggerSabotage');
+        }
+
+        // --- Game Logic ---
+
+        let lastTouchedTask = null;
+
+        function checkCollision() {
+            if (myRole === 'spectator') return; // Prevent tasks before game starts
+
+            let p = players[socket.id];
+            let touchingAny = false;
+
+            tasks.forEach(task => {
+                let isTouching = (p.x < task.x + task.width &&
+                    p.x + 30 > task.x &&
+                    p.y < task.y + task.height &&
+                    p.y + 30 > task.y);
+
+                if (isTouching) {
+                    touchingAny = true;
+                    if (!task.completed && lastTouchedTask !== task) {
+                        lastTouchedTask = task; // Kunci tugas ini agar tidak memicu kuis berulang kali sampai kita melangkah keluar
+
+                        // Berhenti gerak
+                        for (let key in keys) { keys[key] = false; }
+
+                        isAnswering = true;
+                        openTaskUI(task);
+                    }
+                }
+            });
+
+            if (!touchingAny) {
+                lastTouchedTask = null; // Reset jika pemain sudah keluar dari area kotak tugas
+            }
+        }
+
+        const wireCanvas = document.getElementById('wireCanvas');
+        const wireCtx = wireCanvas.getContext('2d');
+
+        const wireMaterials = [
+            { id: 1, leftText: "Mad Thabi'i", rightText: "2 Harakat", color: '#ff0000' },
+            { id: 2, leftText: "Mad Wajib", rightText: "Muttashil", color: '#007bff' },
+            { id: 3, leftText: "Mad Jaiz", rightText: "Munfashil", color: '#ffeb3b' },
+            { id: 4, leftText: "Mad Lazim", rightText: "6 Harakat", color: '#ff00ff' }
+        ];
+
+        let leftNodes = [];
+        let rightNodes = [];
+        let connectedWires = [];
+        let draggingWire = null;
+
+        function shuffleArray(array) {
+            let arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function initWireTask() {
+            let leftItems = shuffleArray(wireMaterials);
+            let rightItems = shuffleArray(wireMaterials);
+
+            // Pastikan susunan kanan tidak sama persis dengan kiri (biar selalu ada yang menyilang)
+            let isAllSame = true;
+            while (isAllSame) {
+                rightItems = shuffleArray(wireMaterials);
+                let sameCount = 0;
+                for (let i = 0; i < leftItems.length; i++) {
+                    if (leftItems[i].id === rightItems[i].id) sameCount++;
+                }
+                if (sameCount < leftItems.length) isAllSame = false;
+            }
+
+            leftNodes = leftItems.map((item, i) => ({
+                id: item.id, text: item.leftText, color: item.color,
+                boxX: 10, boxY: 45 + i * 90, boxW: 140, boxH: 40,
+                nodeX: 170, nodeY: 65 + i * 90, connected: false
+            }));
+
+            rightNodes = rightItems.map((item, i) => ({
+                id: item.id, text: item.rightText, color: item.color,
+                boxX: 450, boxY: 45 + i * 90, boxW: 140, boxH: 40,
+                nodeX: 430, nodeY: 65 + i * 90, connected: false
+            }));
+
+            connectedWires = [];
+            draggingWire = null;
+            document.getElementById('wireStatus').innerText = "Tarik kabel dari soal di kiri ke jawaban yang benar di kanan!";
+            drawWires();
+        }
+
+        function drawWires() {
+            wireCtx.clearRect(0, 0, wireCanvas.width, wireCanvas.height);
+
+            // Draw connected wires
+            wireCtx.lineWidth = 15;
+            wireCtx.lineCap = 'round';
+            for (let w of connectedWires) {
+                wireCtx.strokeStyle = w.color;
+                wireCtx.beginPath();
+                wireCtx.moveTo(w.startX, w.startY);
+                wireCtx.lineTo(w.endX, w.endY);
+                wireCtx.stroke();
+            }
+
+            // Draw dragging wire
+            if (draggingWire) {
+                wireCtx.strokeStyle = draggingWire.color;
+                wireCtx.beginPath();
+                wireCtx.moveTo(draggingWire.startX, draggingWire.startY);
+                wireCtx.lineTo(draggingWire.currentX, draggingWire.currentY);
+                wireCtx.stroke();
+            }
+
+            // Draw Nodes & Boxes
+            for (let i = 0; i < wireMaterials.length; i++) {
+                let lNode = leftNodes[i];
+                let rNode = rightNodes[i];
+
+                // Left Box
+                wireCtx.fillStyle = '#555';
+                wireCtx.fillRect(lNode.boxX, lNode.boxY, lNode.boxW, lNode.boxH);
+                // Left Text
+                wireCtx.fillStyle = '#fff';
+                wireCtx.font = "bold 13px Arial";
+                wireCtx.textAlign = "center";
+                wireCtx.textBaseline = "middle";
+                wireCtx.fillText(lNode.text, lNode.boxX + lNode.boxW / 2, lNode.boxY + lNode.boxH / 2);
+
+                // Left node connection point
+                wireCtx.fillStyle = lNode.color;
+                wireCtx.beginPath();
+                wireCtx.arc(lNode.nodeX, lNode.nodeY, 12, 0, Math.PI * 2);
+                wireCtx.fill();
+
+                // Right Box
+                wireCtx.fillStyle = '#555';
+                wireCtx.fillRect(rNode.boxX, rNode.boxY, rNode.boxW, rNode.boxH);
+                // Right Text
+                wireCtx.fillStyle = '#fff';
+                wireCtx.font = "bold 13px Arial";
+                wireCtx.textAlign = "center";
+                wireCtx.textBaseline = "middle";
+                wireCtx.fillText(rNode.text, rNode.boxX + rNode.boxW / 2, rNode.boxY + rNode.boxH / 2);
+
+                // Right node connection point (Grey until connected)
+                wireCtx.fillStyle = rNode.connected ? rNode.color : '#888';
+                wireCtx.beginPath();
+                wireCtx.arc(rNode.nodeX, rNode.nodeY, 12, 0, Math.PI * 2);
+                wireCtx.fill();
+
+                // Reset baseline
+                wireCtx.textBaseline = "alphabetic";
+            }
+        }
+
+        wireCanvas.addEventListener('mousedown', (e) => {
+            const rect = wireCanvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+
+            for (let node of leftNodes) {
+                if (!node.connected) {
+                    let dist = Math.hypot(mouseX - node.nodeX, mouseY - node.nodeY);
+                    if (dist < 25) {
+                        draggingWire = {
+                            id: node.id,
+                            color: node.color,
+                            startX: node.nodeX,
+                            startY: node.nodeY,
+                            currentX: mouseX,
+                            currentY: mouseY,
+                            node: node
+                        };
+                        break;
+                    }
+                }
+            }
+        });
+
+        wireCanvas.addEventListener('mousemove', (e) => {
+            if (draggingWire) {
+                const rect = wireCanvas.getBoundingClientRect();
+                draggingWire.currentX = e.clientX - rect.left;
+                draggingWire.currentY = e.clientY - rect.top;
+                drawWires();
+            }
+        });
+
+        wireCanvas.addEventListener('mouseup', (e) => {
+            if (draggingWire) {
+                const rect = wireCanvas.getBoundingClientRect();
+                const mouseX = e.clientX - rect.left;
+                const mouseY = e.clientY - rect.top;
+
+                let connected = false;
+                for (let node of rightNodes) {
+                    let dist = Math.hypot(mouseX - node.nodeX, mouseY - node.nodeY);
+                    if (dist < 35) { // Sedikit leluasa
+                        if (node.id === draggingWire.id && !node.connected) {
+                            // Connect!
+                            connectedWires.push({
+                                color: draggingWire.color,
+                                startX: draggingWire.startX,
+                                startY: draggingWire.startY,
+                                endX: node.nodeX,
+                                endY: node.nodeY
+                            });
+                            node.connected = true;
+                            draggingWire.node.connected = true;
+                            connected = true;
+                            document.getElementById('wireStatus').innerText = "Mantap! Jawaban benar.";
+                            break;
+                        } else {
+                            document.getElementById('wireStatus').innerText = "Tetot! Jawaban salah.";
+                        }
+                    }
+                }
+
+                draggingWire = null;
+                drawWires();
+
+                if (connected && connectedWires.length === wireMaterials.length) {
+                    document.getElementById('wireStatus').innerText = "Semua kabel tersambung!";
+                    setTimeout(() => {
+                        closeWireTask();
+                        if (currentTask) completeTask(currentTask);
+                    }, 500);
+                }
+            }
+        });
+
+        function closeWireTask() {
+            document.getElementById('wireTaskUI').style.display = 'none';
+            clearKeys();
+            isAnswering = false; // Izinkan gerak lagi
+        }
+
+        const tahsinQuestions = [
+            { q: "Berapa panjang harakat Mad Thabi'i?", a: ["2 Harakat", "4 Harakat", "6 Harakat"], correct: 0 },
+            { q: "Mad Wajib Muttashil terjadi jika Mad Thabi'i bertemu Hamzah dalam...", a: ["Dua kata terpisah", "Satu kata yang sama", "Akhir ayat saja"], correct: 1 },
+            { q: "Mad Jaiz Munfashil terjadi jika Mad Thabi'i bertemu Hamzah di...", a: ["Kata yang berbeda", "Tengah kata", "Awal surat"], correct: 0 },
+            { q: "Apa hukumnya jika ada Mad Thabi'i bertemu huruf hidup di akhir bacaan (Waqaf)?", a: ["Mad Iwad", "Mad Layyin", "Mad Arid Lissukun"], correct: 2 },
+            { q: "Mad Iwad terjadi pada akhir ayat yang berakhiran...", a: ["Tanwin Kasrah", "Tanwin Fathah", "Tanwin Dhammah"], correct: 1 },
+            { q: "Mad Layyin terjadi jika ada Wawu atau Ya sukun didahului huruf berharakat...", a: ["Fathah", "Kasrah", "Dhammah"], correct: 0 },
+            { q: "Mad Badal terjadi jika ada Hamzah bertemu dengan...", a: ["Huruf Ikhfa", "Huruf Mad", "Huruf Qalqalah"], correct: 1 },
+            { q: "Berapa panjang harakat Mad Lazim Mutsaqqal Kilmi?", a: ["2 Harakat", "4 Harakat", "6 Harakat"], correct: 2 },
+            { q: "Apa contoh Mad Lazim Mukhaffaf Kilmi dalam Al-Quran?", a: ["Al-Fatihah", "Al-Aana", "Al-Fil"], correct: 1 },
+            { q: "Mad Silah Qashirah terjadi pada Ha Dhamir yang...", a: ["Bertemu Hamzah", "Tidak bertemu Hamzah", "Di awal kata"], correct: 1 },
+            { q: "Panjang Mad Silah Thawilah sama dengan...", a: ["Mad Thabi'i", "Mad Jaiz Munfashil", "Mad Iwad"], correct: 1 },
+            { q: "Mad Tamkin terjadi jika ada Ya sukun didahului Ya berharakat...", a: ["Kasrah Tasydid", "Fathah Tasydid", "Dhammah"], correct: 0 },
+            { q: "Mad Farq digunakan untuk membedakan antara pertanyaan dan...", a: ["Jawaban", "Pernyataan", "Larangan"], correct: 1 },
+            { q: "Mad yang terjadi pada huruf-huruf di awal surat disebut Mad...", a: ["Mad Shilah", "Mad Lazim Harfi", "Mad Badal"], correct: 1 },
+            { q: "Mad Shilah terbagi menjadi dua, yaitu Qashirah dan...", a: ["Thawilah", "Muttashil", "Munfashil"], correct: 0 }
+        ];
+
+        let currentTask = null;
+
+        function openTaskUI(task) {
+            currentTask = task;
+            isAnswering = true; // Kunci gerakan
+
+            if (task.type === 'tahsin') {
+                const qData = tahsinQuestions[task.id - 1] || tahsinQuestions[0];
+                document.getElementById('tahsinQuestion').innerText = qData.q;
+                const optionsDiv = document.getElementById('tahsinOptions');
+                optionsDiv.innerHTML = "";
+
+                qData.a.forEach((opt, idx) => {
+                    const btn = document.createElement('button');
+                    btn.innerText = opt;
+                    btn.style.margin = "0"; btn.style.width = "100%"; btn.style.padding = "18px 25px";
+                    btn.style.background = "rgba(255, 255, 255, 0.05)"; btn.style.color = "white";
+                    btn.style.border = "1px solid rgba(255, 255, 255, 0.15)"; btn.style.borderRadius = "15px";
+                    btn.style.cursor = "pointer"; btn.style.fontSize = "16px"; btn.style.fontWeight = "600";
+                    btn.style.textAlign = "left"; btn.style.transition = "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)";
+                    btn.style.display = "flex"; btn.style.justifyContent = "space-between"; btn.style.alignItems = "center";
+                    
+                    const label = document.createElement('span');
+                    label.innerText = String.fromCharCode(65 + idx) + ".";
+                    label.style.color = "var(--secondary)"; label.style.marginRight = "15px";
+                    btn.prepend(label);
+
+                    btn.onmouseover = () => {
+                        btn.style.background = "rgba(0, 206, 201, 0.15)"; btn.style.borderColor = "var(--secondary)";
+                        btn.style.transform = "translateX(10px)"; btn.style.boxShadow = "0 0 20px rgba(0, 206, 201, 0.2)";
+                    };
+                    btn.onmouseout = () => {
+                        btn.style.background = "rgba(255, 255, 255, 0.05)"; btn.style.borderColor = "rgba(255, 255, 255, 0.15)";
+                        btn.style.transform = "translateX(0)"; btn.style.boxShadow = "none";
+                    };
+                    btn.onclick = () => checkTahsinAnswer(idx, btn);
+                    optionsDiv.appendChild(btn);
+                });
+
+                document.getElementById('tahsinQuizUI').style.display = 'block';
+            }
+            else if (task.type === 'wire') {
+                // Diversifikasi materi kabel berdasarkan ID
+                if (task.id === 6) {
+                    wireMaterials[0] = { id: 1, leftText: "Mad Thabi'i", rightText: "2 Harakat", color: '#ff0000' };
+                    wireMaterials[1] = { id: 2, leftText: "Mad Wajib", rightText: "Muttashil", color: '#007bff' };
+                    wireMaterials[2] = { id: 3, leftText: "Mad Jaiz", rightText: "Munfashil", color: '#ffeb3b' };
+                    wireMaterials[3] = { id: 4, leftText: "Mad Lazim", rightText: "6 Harakat", color: '#ff00ff' };
+                } else if (task.id === 7) {
+                    wireMaterials[0] = { id: 1, leftText: "Mad Layyin", rightText: "Wawu/Ya Sukun", color: '#1abc9c' };
+                    wireMaterials[1] = { id: 2, leftText: "Mad Badal", rightText: "Hamzah di Awal", color: '#e67e22' };
+                    wireMaterials[2] = { id: 3, leftText: "Mad Tamkin", rightText: "Ya Tasydid", color: '#9b59b6' };
+                    wireMaterials[3] = { id: 4, leftText: "Mad Arid", rightText: "Dibaca Waqaf", color: '#34495e' };
+                } else if (task.id === 8) {
+                    wireMaterials[0] = { id: 1, leftText: "Mad Iwad", rightText: "Tanwin Fathah", color: '#f1c40f' };
+                    wireMaterials[1] = { id: 2, leftText: "Mad Silah", rightText: "Ha Dhamir", color: '#e74c3c' };
+                    wireMaterials[2] = { id: 3, leftText: "Mad Farq", rightText: "Pembeda Tanya", color: '#2ecc71' };
+                    wireMaterials[3] = { id: 4, leftText: "Mad Harfi", rightText: "Awal Surah", color: '#3498db' };
+                } else if (task.id === 9) {
+                    wireMaterials[0] = { id: 1, leftText: "Huruf Alif", rightText: "Mad Thabi'i", color: '#ecf0f1' };
+                    wireMaterials[1] = { id: 2, leftText: "Fathah", rightText: "Baris Atas", color: '#95a5a6' };
+                    wireMaterials[2] = { id: 3, leftText: "Kasrah", rightText: "Baris Bawah", color: '#bdc3c7' };
+                    wireMaterials[3] = { id: 4, leftText: "Dhammah", rightText: "Baris Depan", color: '#7f8c8d' };
+                } else {
+                    wireMaterials[0] = { id: 1, leftText: "Kilmi Mutsaqqal", rightText: "Ada Tasydid", color: '#ff6b6b' };
+                    wireMaterials[1] = { id: 2, leftText: "Kilmi Mukhaffaf", rightText: "Tidak Tasydid", color: '#4ecdc4' };
+                    wireMaterials[2] = { id: 3, leftText: "Harfi Mutsaqqal", rightText: "Idgham Huruf", color: '#45b7d1' };
+                    wireMaterials[3] = { id: 4, leftText: "Harfi Mukhaffaf", rightText: "Idzhar Huruf", color: '#6610f2' };
+                }
+                
+                document.getElementById('wireTaskUI').style.display = 'block';
+                initWireTask();
+            }
+            else if (task.type === 'guessMad') {
+                let target = 'ا';
+                let promptTxt = "Cari Huruf Alif (ا)";
+                if (task.id === 12) { target = 'و'; promptTxt = "Cari Huruf Wawu (و)"; }
+                else if (task.id === 13) { target = 'ي'; promptTxt = "Cari Huruf Ya (ي)"; }
+                else if (task.id === 14) { target = 'ء'; promptTxt = "Cari Huruf Hamzah (ء)"; }
+                else if (task.id === 15) { target = 'ALL'; promptTxt = "Cari Semua Huruf Mad (ا و ي)"; }
+                
+                initGuessMad(target, promptTxt);
+            }
+            else {
+                isAnswering = false; // Fallback jika tipe tidak dikenal
+                clearKeys();
+            }
+        }
+
+        function initGuessMad(target, promptTxt) {
+            document.getElementById('guessMadPrompt').innerText = promptTxt;
+            const lettersPool = [
+                { char: 'ا', isMad: true }, { char: 'ب', isMad: false }, 
+                { char: 'و', isMad: true }, { char: 'ت', isMad: false },
+                { char: 'ي', isMad: true }, { char: 'ث', isMad: false },
+                { char: 'ء', isMad: true }, { char: 'ج', isMad: false },
+                { char: 'د', isMad: false }, { char: 'ر', isMad: false }
+            ];
+            
+            // Pilih acak 6 huruf termasuk target
+            let shuffled = lettersPool.sort(() => 0.5 - Math.random()).slice(0, 8);
+            
+            // Pastikan target ada di dalam list
+            if (target !== 'ALL' && !shuffled.find(x => x.char === target)) {
+                shuffled[0] = lettersPool.find(x => x.char === target);
+            } else if (target === 'ALL') {
+                if (!shuffled.find(x => x.char === 'ا')) shuffled[0] = { char: 'ا', isMad: true };
+                if (!shuffled.find(x => x.char === 'و')) shuffled[1] = { char: 'و', isMad: true };
+                if (!shuffled.find(x => x.char === 'ي')) shuffled[2] = { char: 'ي', isMad: true };
+            }
+            
+            shuffled = shuffled.sort(() => 0.5 - Math.random());
+            
+            const grid = document.getElementById('madLettersGrid');
+            grid.innerHTML = "";
+            grid.style.display = "grid";
+            grid.style.gridTemplateColumns = "repeat(4, 1fr)";
+            grid.style.gap = "15px";
+            
+            shuffled.forEach(l => {
+                const btn = document.createElement('button');
+                btn.innerText = l.char;
+                btn.style.fontSize = "32px"; btn.style.width = "70px"; btn.style.height = "70px";
+                btn.style.background = "rgba(255,255,255,0.1)"; btn.style.color = "white";
+                btn.style.border = "2px solid rgba(255,255,255,0.1)"; btn.style.borderRadius = "15px";
+                btn.style.cursor = "pointer"; btn.style.transition = "all 0.2s";
+                
+                btn.onclick = () => {
+                    const isCorrect = (target === 'ALL' && l.isMad && l.char !== 'ء') || (l.char === target);
+                    if (isCorrect) {
+                        btn.style.background = "var(--success)";
+                        btn.style.borderColor = "var(--success)";
+                        l.clicked = true;
+                        
+                        let win = false;
+                        if (target === 'ALL') {
+                            win = shuffled.filter(x => x.isMad && x.char !== 'ء').every(x => x.clicked);
+                        } else {
+                            win = true;
+                        }
+
+                        if (win) {
+                            setTimeout(() => {
+                                completeTask(currentTask);
+                                closeGuessMadUI();
+                            }, 500);
+                        }
+                    } else {
+                        btn.style.background = "var(--danger)";
+                        setTimeout(() => { btn.style.background = "rgba(255,255,255,0.1)"; }, 500);
+                    }
+                };
+                grid.appendChild(btn);
+            });
+            
+            document.getElementById('guessMadUI').style.display = 'block';
+        }
+
+        function closeGuessMadUI() {
+            document.getElementById('guessMadUI').style.display = 'none';
+            isAnswering = false;
+            clearKeys();
+        }
+
+        function checkTahsinAnswer(idx, btn) {
+            const qData = tahsinQuestions[currentTask.id - 1] || tahsinQuestions[0];
+            if (idx === qData.correct) {
+                btn.style.background = "var(--success)";
+                btn.style.borderColor = "var(--success)";
+                btn.style.color = "#000";
+                
+                setTimeout(() => {
+                    completeTask(currentTask);
+                    closeTahsinUI();
+                }, 600);
+            } else {
+                btn.style.background = "var(--danger)";
+                btn.style.borderColor = "var(--danger)";
+                btn.animate([
+                    { transform: 'translateX(0)' }, { transform: 'translateX(-10px)' },
+                    { transform: 'translateX(10px)' }, { transform: 'translateX(0)' }
+                ], { duration: 300 });
+                
+                setTimeout(() => {
+                    btn.style.background = "rgba(255, 255, 255, 0.05)";
+                    btn.style.borderColor = "rgba(255, 255, 255, 0.15)";
+                }, 1000);
+            }
+        }
+
+        function closeTahsinUI() {
+            document.getElementById('tahsinQuizUI').style.display = 'none';
+            isAnswering = false;
+            clearKeys();
+        }
+
+        function completeTask(task) {
+            task.completed = true;
+            completedTasks.add(task.id);
+            alert("Task Selesai!");
+            socket.emit('quizCompleted'); // Kirim ke server buat nambah skor/stack
+            updateScoreUI();
+        }
+
+        // --- Fix Lights Mini Game Logic ---
+        let switches = [false, false, false, false, false];
+        function initFixLights() {
+            const container = document.getElementById('switchContainer');
+            container.innerHTML = "";
+            // Randomize switches (at least some off)
+            switches = switches.map(() => Math.random() > 0.5);
+            if (switches.every(s => s === true)) switches[0] = false;
+
+            switches.forEach((isOn, idx) => {
+                const sDiv = document.createElement('div');
+                sDiv.style.display = "flex";
+                sDiv.style.flexDirection = "column";
+                sDiv.style.alignItems = "center";
+                sDiv.style.gap = "10px";
+
+                const light = document.createElement('div');
+                light.id = `light-${idx}`;
+                light.style.width = "15px";
+                light.style.height = "15px";
+                light.style.borderRadius = "50%";
+                light.style.background = isOn ? "#00ff00" : "#330000";
+                light.style.boxShadow = isOn ? "0 0 10px #00ff00" : "none";
+
+                const btn = document.createElement('div');
+                btn.id = `switch-${idx}`;
+                btn.style.width = "40px";
+                btn.style.height = "80px";
+                btn.style.background = "#222";
+                btn.style.borderRadius = "5px";
+                btn.style.position = "relative";
+                btn.style.cursor = "pointer";
+                btn.style.border = "2px solid #444";
+
+                const toggle = document.createElement('div');
+                toggle.style.width = "100%";
+                toggle.style.height = "50%";
+                toggle.style.background = "#555";
+                toggle.style.position = "absolute";
+                toggle.style.transition = "all 0.2s";
+                toggle.style.top = isOn ? "0" : "50%";
+                toggle.style.borderRadius = "3px";
+                toggle.style.boxShadow = "inset 0 0 5px rgba(0,0,0,0.5)";
+
+                btn.appendChild(toggle);
+                btn.onclick = () => {
+                    switches[idx] = !switches[idx];
+                    toggle.style.top = switches[idx] ? "0" : "50%";
+                    light.style.background = switches[idx] ? "#00ff00" : "#330000";
+                    light.style.boxShadow = switches[idx] ? "0 0 10px #00ff00" : "none";
+                    checkAllSwitches();
+                };
+
+                sDiv.appendChild(light);
+                sDiv.appendChild(btn);
+                container.appendChild(sDiv);
+            });
+        }
+
+        function checkAllSwitches() {
+            if (switches.every(s => s === true)) {
+                document.getElementById('lightsStatusText').innerText = "POWER RESTORED!";
+                document.getElementById('lightsStatusText').style.color = "#00ff00";
+                setTimeout(() => {
+                    socket.emit('fixSabotage');
+                    closeFixLightsUI();
+                }, 600);
+            } else {
+                document.getElementById('lightsStatusText').innerText = "Lampu Padam! Nyalakan semua sakelar!";
+                document.getElementById('lightsStatusText').style.color = "#fff";
+            }
+        }
+
+        function openFixLightsUI() {
+            isAnswering = true;
+            document.getElementById('fixLightsUI').style.display = 'block';
+            initFixLights();
+        }
+
+        function closeFixLightsUI() {
+            document.getElementById('fixLightsUI').style.display = 'none';
+            isAnswering = false;
+            clearKeys();
+        }
+
+        let lastFrameTime = performance.now();
+
+        function update() {
+            const now = performance.now();
+            const dt = Math.min(now - lastFrameTime, 100); // cap 100ms
+            lastFrameTime = now;
+            updateRoomHUD(dt);
+            if (isMeeting) {
+                draw();
+                requestAnimationFrame(update);
+                return;
+            }
+
+            let myId = socket.id;
+            let p = players[myId];
+
+            if (p && !isAnswering) {
+                let nextX = p.x;
+                let nextY = p.y;
+                const speed = 6;
+                let movedX = false;
+                let movedY = false;
+
+                if (keys['w'] || keys['W'] || keys['ArrowUp']) { nextY -= speed; movedY = true; }
+                if (keys['s'] || keys['S'] || keys['ArrowDown']) { nextY += speed; movedY = true; }
+                if (keys['a'] || keys['A'] || keys['ArrowLeft']) { nextX -= speed; movedX = true; }
+                if (keys['d'] || keys['D'] || keys['ArrowRight']) { nextX += speed; movedX = true; }
+
+                if (movedX || movedY) {
+                    // Jika hantu (tidak hidup), lewati deteksi tabrakan tembok
+                    if (p.isAlive && typeof walls !== 'undefined') {
+                        let nabrakX = false;
+                        let nabrakY = false;
+
+                        walls.forEach(wall => {
+                            if (nextX < wall.x + wall.width && nextX + 30 > wall.x &&
+                                p.y < wall.y + wall.height && p.y + 30 > wall.y) {
+                                nabrakX = true;
+                            }
+                            if (p.x < wall.x + wall.width && p.x + 30 > wall.x &&
+                                nextY < wall.y + wall.height && nextY + 30 > wall.y) {
+                                nabrakY = true;
+                            }
+                        });
+
+                        if (!nabrakX) p.x = nextX;
+                        if (!nabrakY) p.y = nextY;
+                    } else {
+                        // Hantu atau tidak ada tembok
+                        if (movedX) p.x = nextX;
+                        if (movedY) p.y = nextY;
+                    }
+
+                    socket.emit('playerMovement', { x: p.x, y: p.y });
+                }
+
+                checkCollision();
+            }
+
+            draw();
+            updateUI(); // Tambahkan kembali pembaruan UI setiap frame
+            requestAnimationFrame(update);
+        }
+
+        function updateUI() {
+            const killBtn = document.getElementById('killBtn');
+            const reportBtn = document.getElementById('reportBtn');
+            const ventBtn = document.getElementById('ventBtn');
+            const saboBtn = document.getElementById('sabotageBtn');
+            let myPlayer = players[socket.id];
+
+            if (!myPlayer) return;
+
+            // Sembunyikan tombol saat meeting
+            if (isMeeting) {
+                if (killBtn) killBtn.style.display = 'none';
+                if (reportBtn) reportBtn.style.display = 'none';
+                if (saboBtn) saboBtn.style.display = 'none';
+                if (ventBtn) ventBtn.style.display = 'none';
+                return;
+            }
+
+            if (myRole === 'impostor' && killBtn) {
+                killBtn.style.display = 'inline-block';
+                if (myPlayer.killStack > 0) {
+                    killBtn.disabled = false;
+                    killBtn.style.background = "red";
+                    killBtn.innerText = "KILL";
+                } else {
+                    killBtn.disabled = true;
+                    killBtn.style.background = "gray";
+                    killBtn.innerText = "NO STACK";
+                }
+            } else if (killBtn) {
+                killBtn.style.display = 'none';
+            }
+
+            if (reportBtn && myPlayer.isAlive && !isMeeting) {
+                let canReport = false;
+                // Cek jarak ke meja tengah (Emergency Button) di (200, 100)
+                let distToCenter = Math.hypot(myPlayer.x + 15 - 200, myPlayer.y + 15 - 100);
+                if (distToCenter < 70) canReport = true;
+
+                // Cek jarak ke mayat (Hanya jika ada posisi deathX/deathY)
+                for (let id in players) {
+                    let p = players[id];
+                    if (p.isAlive === false && p.deathX !== null && p.deathY !== null) {
+                        let dist = Math.hypot(myPlayer.x - p.deathX, myPlayer.y - p.deathY);
+                        if (dist < 70) {
+                            canReport = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (canReport) {
+                    reportBtn.style.display = 'inline-block';
+                    reportBtn.disabled = false;
+                    reportBtn.style.background = "#ffc107";
+                } else {
+                    reportBtn.style.display = 'none';
+                    reportBtn.disabled = true;
+                }
+            } else if (reportBtn) {
+                reportBtn.style.display = 'none';
+            }
+
+            // --- VENTS & SABOTASE UI ---
+            let canVent = false;
+            nearbyVent = null;
+
+            if (myRole === 'impostor' && myPlayer.isAlive) {
+                vents.forEach(v => {
+                    if (Math.hypot(myPlayer.x - v.x, myPlayer.y - v.y) < 60) {
+                        canVent = true;
+                        nearbyVent = v;
+                    }
+                });
+
+                if (ventBtn) {
+                    ventBtn.style.display = canVent ? 'inline-block' : 'none';
+                }
+
+                if (saboBtn) {
+                    saboBtn.style.display = 'inline-block';
+                    saboBtn.disabled = isSabotaged;
+                }
+            } else {
+                if (ventBtn) ventBtn.style.display = 'none';
+                if (saboBtn) saboBtn.style.display = 'none';
+            }
+
+            // --- UI Fix Sabotage Panel (Crewmate / Semua) ---
+            if (isSabotaged && myPlayer.isAlive) {
+                let distToPanel = Math.hypot(myPlayer.x - (-750), myPlayer.y - 600);
+                if (distToPanel < 80) {
+                    if (!document.getElementById('fixSaboBtn')) {
+                        let btn = document.createElement('button');
+                        btn.id = 'fixSaboBtn';
+                        btn.innerText = "OPEN PANEL";
+                        btn.style.position = 'fixed';
+                        btn.style.bottom = '50px';
+                        btn.style.left = '50%';
+                        btn.style.transform = 'translateX(-50%)';
+                        btn.style.padding = '20px';
+                        btn.style.background = '#f1c40f';
+                        btn.style.color = '#000';
+                        btn.style.zIndex = '500';
+                        btn.onclick = () => openFixLightsUI();
+                        document.body.appendChild(btn);
+                    }
+                } else {
+                    let btn = document.getElementById('fixSaboBtn');
+                    if (btn) btn.remove();
+                }
+            } else {
+                let btn = document.getElementById('fixSaboBtn');
+                if (btn) btn.remove();
+                if (document.getElementById('fixLightsUI').style.display === 'block') {
+                    closeFixLightsUI();
+                }
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            let myPlayer = players[socket.id];
+            if (!myPlayer) return;
+
+            // --- CAMERA SETUP ---
+            let zoom = 1.5; // Zoom in (semakin besar semakin dekat)
+            ctx.imageSmoothingEnabled = false; // Penting untuk pixel art agar tajam
+            let camX = myPlayer.x + 15 - (canvas.width / 2) / zoom;
+            let camY = myPlayer.y + 15 - (canvas.height / 2) / zoom;
+
+            ctx.save();
+            ctx.scale(zoom, zoom);
+            ctx.translate(-camX, -camY);
+
+            // === 1. LANTAI MODERN PER ZONA ===
+            const VW = canvas.width / zoom + 120, VH = canvas.height / zoom + 120;
+
+            // Base: lantai gelap seluruh map
+            drawZone(ctx, -1200, -800, 1800, 1200, '#0d1117', 'rgba(255,255,255,0.03)', 50, camX, camY, VW, VH);
+
+            // Zona Reaktor (kiri) - hijau gelap industrial
+            drawZone(ctx, -1200, -800, -800, 1200, '#081a0e', 'rgba(0,200,80,0.08)', 40, camX, camY, VW, VH);
+
+            // Koridor atas (horizontal band)
+            drawZone(ctx, -800, -800, 1200, 0, '#0f1729', 'rgba(80,120,220,0.07)', 50, camX, camY, VW, VH);
+
+            // Koridor bawah
+            drawZone(ctx, -800, 200, 1200, 1200, '#0f1729', 'rgba(80,120,220,0.07)', 50, camX, camY, VW, VH);
+
+            // Koridor tengah (hallway)
+            drawZone(ctx, -800, 0, 1200, 200, '#141e2e', 'rgba(100,140,255,0.1)', 50, camX, camY, VW, VH);
+
+            // Town Square / Cafeteria (tengah) - lantai kayu hangat
+            drawZone(ctx, -400, -400, 500, 400, '#1a1005', 'rgba(200,150,60,0.1)', 45, camX, camY, VW, VH);
+            // Efek checker cafeteria
+            for (let tx = -400; tx < 500; tx += 90) {
+                for (let ty = -400; ty < 400; ty += 90) {
+                    if (((tx / 90 + ty / 90) & 1) === 0) {
+                        if (tx + 90 < camX - 60 || tx > camX + VW || ty + 90 < camY - 60 || ty > camY + VH) continue;
+                        ctx.fillStyle = 'rgba(255,200,100,0.04)';
+                        ctx.fillRect(tx, ty, 90, 90);
+                    }
+                }
+            }
+
+            // Library (kanan atas) - kayu hangat gelap
+            drawZone(ctx, 1200, -800, 1800, -200, '#1a0d04', 'rgba(200,130,50,0.1)', 50, camX, camY, VW, VH);
+
+            // Greenhouse (kanan bawah) - hijau taman
+            drawZone(ctx, 1200, 200, 1800, 800, '#071a07', 'rgba(50,200,80,0.1)', 50, camX, camY, VW, VH);
+
+            // Storage / Cargo (kanan tengah)
+            drawZone(ctx, 500, 200, 1200, 1200, '#111118', 'rgba(200,100,30,0.09)', 50, camX, camY, VW, VH);
+
+            // Sungai / separator (biru)
+            drawZone(ctx, 375, -800, 435, 1200, '#0a2a4a', 'rgba(0,180,255,0.15)', 30, camX, camY, VW, VH);
+            // Refleksi sungai
+            ctx.fillStyle = 'rgba(0,150,255,0.12)';
+            ctx.fillRect(385, -800, 10, 2000);
+            ctx.fillStyle = 'rgba(0,200,255,0.08)';
+            ctx.fillRect(400, -800, 20, 2000);
+
+
+            // === 2. TEMBOK 3D ===
+            walls.forEach(wall => {
+                if (wall.x + wall.width < camX || wall.x > camX + VW) return;
+                if (wall.y + wall.height < camY || wall.y > camY + VH) return;
+                drawWallBlock(ctx, wall.x, wall.y, wall.width, wall.height);
+            });
+
+            // === 3. TOMBOL EMERGENCY (modern) ===
+            ctx.save();
+            // Glow
+            ctx.shadowBlur = 25; ctx.shadowColor = '#ff1744';
+            ctx.fillStyle = '#7f0000';
+            ctx.beginPath(); ctx.arc(200, 100, 48, 0, Math.PI * 2); ctx.fill();
+            ctx.shadowBlur = 0;
+            // Tombol luar
+            const eg = ctx.createRadialGradient(188, 88, 5, 200, 100, 46);
+            eg.addColorStop(0, '#ef5350'); eg.addColorStop(1, '#b71c1c');
+            ctx.fillStyle = eg;
+            ctx.beginPath(); ctx.arc(200, 100, 44, 0, Math.PI * 2); ctx.fill();
+            // Ring chrome
+            ctx.strokeStyle = '#ffcdd2'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(200, 100, 44, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.arc(200, 100, 38, 0, Math.PI * 2); ctx.stroke();
+            // Teks
+            ctx.fillStyle = 'white'; ctx.font = 'bold 9px Arial'; ctx.textAlign = 'center';
+            ctx.fillText('EMERGENCY', 200, 97); ctx.fillText('MEETING', 200, 110);
+            ctx.textAlign = 'start';
+            ctx.restore();
+
+            // === 4. FURNITUR DETAIL ===
+            furnitures.forEach(f => drawFurniture(ctx, f));
+
+
+
+            // 4.5. Dead Bodies (Mayat Tergeletak)
+            Object.keys(players).forEach(id => {
+                let p = players[id];
+                if (p.deathX !== null && p.deathY !== null) {
+                    ctx.save();
+                    ctx.globalAlpha = 1.0; // Mayat harus terlihat jelas
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(p.deathX, p.deathY + 15, 30, 15);
+                    ctx.fillStyle = "white";
+                    ctx.font = "bold 8px Arial";
+                    ctx.textAlign = "center";
+                    ctx.fillText("X X", p.deathX + 15, p.deathY + 26);
+                    ctx.restore();
+                }
+            });
+
+            tasks.forEach(task => {
+                if (!task.completed) {
+                    // Glow effect for uncompleted tasks
+                    ctx.shadowBlur = 15;
+                    ctx.shadowColor = "#f1c40f";
+                    ctx.strokeStyle = "#f1c40f"; 
+                    ctx.lineWidth = 3;
+                    ctx.strokeRect(task.x, task.y, task.width, task.height);
+                    ctx.shadowBlur = 0;
+
+                    // Task Icon/Shape
+                    ctx.fillStyle = "#2d3436";
+                    ctx.fillRect(task.x + 5, task.y + 5, task.width - 10, task.height - 10);
+                    ctx.fillStyle = "#f1c40f";
+                    ctx.fillRect(task.x + 10, task.y + 10, task.width - 20, 5); // Screen top
+                } else {
+                    ctx.strokeStyle = "rgba(255,255,255,0.2)";
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect(task.x, task.y, task.width, task.height);
+                }
+                ctx.fillStyle = "rgba(255,255,255,0.7)"; 
+                ctx.font = "bold 8px Poppins"; 
+                ctx.textAlign = "center";
+                ctx.fillText(task.name, task.x + task.width/2, task.y - 10);
+                ctx.textAlign = "start";
+            });
+
+            // 5. Pemain Lain & Diri Sendiri (Hantu hanya terlihat oleh hantu lain)
+            myPlayer = players[socket.id];
+            Object.keys(players).forEach(id => {
+                let p = players[id];
+                let isMe = (id === socket.id);
+
+                // Logic visibilitas hantu
+                let canSee = p.isAlive || (myPlayer && !myPlayer.isAlive) || isMe;
+
+                if (canSee) {
+                    drawCat(ctx, p, isMe);
+                }
+            });
+
+            ctx.restore();
+
+            // --- FOG OF WAR (Wider Vision) ---
+            let visionRadius = (myPlayer.role === 'impostor') ? 300 : 200;
+            if (isSabotaged && myPlayer.role !== 'impostor') visionRadius = 80;
+
+            let gradient = ctx.createRadialGradient(canvas.width / 2, canvas.height / 2, 0, canvas.width / 2, canvas.height / 2, visionRadius);
+            gradient.addColorStop(0, 'transparent'); gradient.addColorStop(1, 'rgba(0,0,0,0.95)');
+            ctx.fillStyle = gradient; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Panah Sabotase (Top-Down)
+            if (isSabotaged && myPlayer.isAlive && myPlayer.role !== 'impostor') {
+                const dx = -750 - myPlayer.x; const dy = 600 - myPlayer.y;
+                const angle = Math.atan2(dy, dx);
+                ctx.save();
+                ctx.translate(canvas.width / 2 + Math.cos(angle) * 60, canvas.height / 2 + Math.sin(angle) * 60);
+                ctx.rotate(angle);
+                ctx.fillStyle = "#ff4757"; ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-10, -10); ctx.lineTo(-10, 10); ctx.fill();
+                ctx.restore();
+            }
+
+            updateUI();
+            drawMiniMap(ctx);
+            drawRoomHUD(canvas);
+        }
+
+        function drawMiniMap(mainCtx) {
+            const myPlayer = players[socket.id];
+            if (!myPlayer) return;
+
+            const mmW = 200;
+            const mmH = 133;
+            const mmX = canvas.width - mmW - 30;
+            const mmY = 30;
+
+            // Map Range: X(-1200 to 1800), Y(-800 to 1200)
+            const mapW = 3000;
+            const mapH = 2000;
+            const scaleX = mmW / mapW;
+            const scaleY = mmH / mapH;
+
+            function toMMX(x) { return mmX + (x + 1200) * scaleX; }
+            function toMMY(y) { return mmY + (y + 800) * scaleY; }
+
+            // 1. Background Mini Map
+            mainCtx.fillStyle = "rgba(0, 0, 0, 0.7)";
+            mainCtx.beginPath();
+            if (mainCtx.roundRect) mainCtx.roundRect(mmX, mmY, mmW, mmH, 15); else mainCtx.fillRect(mmX, mmY, mmW, mmH);
+            mainCtx.fill();
+            mainCtx.strokeStyle = "rgba(255,255,255,0.3)";
+            mainCtx.lineWidth = 2;
+            if (mainCtx.roundRect) mainCtx.stroke();
+
+            // 2. Ruangan (Simple Blocks)
+            mainCtx.fillStyle = "rgba(255, 255, 255, 0.05)";
+            mainCtx.fillRect(toMMX(-1200), toMMY(-800), 2400 * scaleX, 2000 * scaleY);
+            mainCtx.fillStyle = "rgba(46, 204, 113, 0.1)";
+            mainCtx.fillRect(toMMX(1200), toMMY(200), 600 * scaleX, 1000 * scaleY); // Greenhouse
+            mainCtx.fillStyle = "rgba(230, 126, 34, 0.1)";
+            mainCtx.fillRect(toMMX(1200), toMMY(-800), 600 * scaleX, 1000 * scaleY); // Library
+
+            // 3. Dinding (Stroke)
+            mainCtx.strokeStyle = "rgba(255, 255, 255, 0.2)";
+            mainCtx.lineWidth = 1;
+            walls.forEach(w => {
+                mainCtx.strokeRect(toMMX(w.x), toMMY(w.y), w.width * scaleX, w.height * scaleY);
+            });
+
+            // 4. Titik Tugas
+            mainCtx.fillStyle = "rgba(241, 196, 15, 0.6)";
+            tasks.forEach(t => {
+                if (!t.completed) {
+                    mainCtx.beginPath();
+                    mainCtx.arc(toMMX(t.x + t.width/2), toMMY(t.y + t.height/2), 2.5, 0, Math.PI * 2);
+                    mainCtx.fill();
+                }
+            });
+
+            // 5. Player (YOU)
+            mainCtx.fillStyle = myPlayer.color;
+            mainCtx.beginPath();
+            mainCtx.arc(toMMX(myPlayer.x), toMMY(myPlayer.y), 5, 0, Math.PI * 2);
+            mainCtx.fill();
+            mainCtx.strokeStyle = "white";
+            mainCtx.lineWidth = 2;
+            mainCtx.stroke();
+
+            // Label
+            mainCtx.fillStyle = "white";
+            mainCtx.font = "bold 10px Poppins";
+            mainCtx.textAlign = "center";
+            mainCtx.fillText("MAP", mmX + mmW/2, mmY + mmH + 15);
+            mainCtx.textAlign = "start";
+        }
+
+
+        // Mulai Game Loop
+        update();
+
+    </script>
+</body>
+
+</html>

@@ -10,151 +10,292 @@ app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, '../public', 'index.html'));
 });
 
-let players = {};
-let isMeeting = false;
-let meetingVotes = {};
-let meetingTimeLeft = 0;
-let meetingInterval = null;
-let isSabotaged = false;
-let lastSabotageTime = 0;
+let rooms = {};
+let socketRoomMap = {}; // socket.id -> roomId
+
+function generateRoomCode() {
+    let code;
+    do {
+        code = Math.random().toString(36).substring(2, 7).toUpperCase();
+    } while (rooms[code]);
+    return code;
+}
+
+function broadcastPublicRooms() {
+    const list = Object.keys(rooms)
+        .filter(code => rooms[code].isPublic)
+        .map(code => ({
+            code: code,
+            playerCount: Object.keys(rooms[code].players).length,
+            status: Object.values(rooms[code].players).some(p => p.role !== 'spectator') ? 'Sedang Bermain' : 'Di Lobby'
+        }));
+    io.emit('publicRoomsUpdate', list);
+}
 
 io.on('connection', (socket) => {
     console.log('Pemain konek:', socket.id);
 
-    // Buat data player baru saat ada yang masuk
-    players[socket.id] = {
-        x: -200,
-        y: 100,
-        id: socket.id,
-        name: 'Player',
-        color: '#' + Math.floor(Math.random() * 16777215).toString(16), // Warna random
-        isAlive: true,
-        killStack: 0,
-        role: 'spectator',
-        deathX: null,
-        deathY: null
-    };
+    // Kirim daftar room publik saat terkoneksi
+    socket.on('getPublicRooms', () => {
+        const list = Object.keys(rooms)
+            .filter(code => rooms[code].isPublic)
+            .map(code => ({
+                code: code,
+                playerCount: Object.keys(rooms[code].players).length,
+                status: Object.values(rooms[code].players).some(p => p.role !== 'spectator') ? 'Sedang Bermain' : 'Di Lobby'
+            }));
+        socket.emit('publicRoomsUpdate', list);
+    });
 
-    // Kirim data semua player yang sudah ada ke player baru
-    socket.emit('currentPlayers', players);
+    // Handle Buat Room
+    socket.on('createRoom', ({ name, isPublic }) => {
+        const code = generateRoomCode();
+        rooms[code] = {
+            code: code,
+            isPublic: !!isPublic,
+            players: {},
+            isMeeting: false,
+            meetingVotes: {},
+            meetingTimeLeft: 0,
+            meetingInterval: null,
+            isSabotaged: false,
+            lastSabotageTime: 0,
+            totalCrewmateScore: 0,
+            targetWinScore: 0,
+            totalTasksPerPlayer: 10
+        };
 
-    socket.broadcast.emit('newPlayer', players[socket.id]);
+        const newPlayer = {
+            x: -200,
+            y: 100,
+            id: socket.id,
+            name: name || 'Player',
+            color: '#' + Math.floor(Math.random() * 16777215).toString(16),
+            isAlive: true,
+            killStack: 0,
+            role: 'spectator',
+            deathX: null,
+            deathY: null,
+            isVented: false
+        };
+
+        rooms[code].players[socket.id] = newPlayer;
+        socketRoomMap[socket.id] = code;
+        socket.join(code);
+
+        socket.emit('roomJoined', {
+            code: code,
+            isPublic: rooms[code].isPublic,
+            players: rooms[code].players,
+            myId: socket.id
+        });
+
+        console.log(`Room dibuat: ${code} oleh ${name} (${socket.id})`);
+        broadcastPublicRooms();
+    });
+
+    // Handle Join Room
+    socket.on('joinRoom', ({ code, name }) => {
+        const uppercaseCode = (code || '').toUpperCase();
+        const room = rooms[uppercaseCode];
+
+        if (!room) {
+            socket.emit('error', 'Server tidak ditemukan! Periksa kode room.');
+            return;
+        }
+
+        const newPlayer = {
+            x: -200,
+            y: 100,
+            id: socket.id,
+            name: name || 'Player',
+            color: '#' + Math.floor(Math.random() * 16777215).toString(16),
+            isAlive: true,
+            killStack: 0,
+            role: 'spectator',
+            deathX: null,
+            deathY: null,
+            isVented: false
+        };
+
+        room.players[socket.id] = newPlayer;
+        socketRoomMap[socket.id] = uppercaseCode;
+        socket.join(uppercaseCode);
+
+        // Beritahu client bahwa join berhasil
+        socket.emit('roomJoined', {
+            code: uppercaseCode,
+            isPublic: room.isPublic,
+            players: room.players,
+            myId: socket.id
+        });
+
+        // Broadcast ke semua player di room
+        socket.to(uppercaseCode).emit('newPlayer', newPlayer);
+        socket.emit('currentPlayers', room.players);
+
+        // Jika game sedang berjalan, pemain masuk sebagai spectator
+        const isGameRunning = Object.values(room.players).some(p => p.role !== 'spectator');
+        if (isGameRunning) {
+            newPlayer.role = 'spectator';
+            socket.emit('gameStarted', {
+                players: room.players,
+                targetWinScore: room.targetWinScore,
+                totalTasksPerPlayer: room.totalTasksPerPlayer
+            });
+            socket.emit('sabotageState', room.isSabotaged);
+        }
+
+        console.log(`Player ${name} bergabung ke room: ${uppercaseCode}`);
+        broadcastPublicRooms();
+    });
+
+    // Handle Leave Room (manual)
+    socket.on('leaveRoom', () => {
+        const roomId = socketRoomMap[socket.id];
+        if (roomId && rooms[roomId]) {
+            const room = rooms[roomId];
+            delete room.players[socket.id];
+            delete socketRoomMap[socket.id];
+            socket.leave(roomId);
+
+            io.to(roomId).emit('playerDisconnected', socket.id);
+
+            if (Object.keys(room.players).length === 0) {
+                if (room.meetingInterval) {
+                    clearInterval(room.meetingInterval);
+                }
+                delete rooms[roomId];
+            } else {
+                checkWinCondition(roomId);
+            }
+
+            socket.emit('leftRoom');
+            console.log(`Player meninggalkan room: ${roomId}`);
+            broadcastPublicRooms();
+        }
+    });
 
     // Handle set name
     socket.on('setPlayerName', (name) => {
-        if (players[socket.id]) {
-            players[socket.id].name = name || 'Player';
-            io.emit('playerMoved', players[socket.id]); // Update for everyone
+        const roomId = socketRoomMap[socket.id];
+        if (roomId && rooms[roomId] && rooms[roomId].players[socket.id]) {
+            rooms[roomId].players[socket.id].name = name || 'Player';
+            io.to(roomId).emit('playerMoved', rooms[roomId].players[socket.id]);
         }
     });
 
     // Handle pergerakan
     socket.on('playerMovement', (movementData) => {
-        if (isMeeting) return;
-        if (players[socket.id] && players[socket.id].isAlive) {
-            players[socket.id].x = movementData.x;
-            players[socket.id].y = movementData.y;
-            players[socket.id].angle = movementData.angle || 0;
-            // Kirim pergerakan ke semua pemain lain
-            socket.broadcast.emit('playerMoved', players[socket.id]);
+        const roomId = socketRoomMap[socket.id];
+        if (!roomId || !rooms[roomId]) return;
+        const room = rooms[roomId];
+        if (room.isMeeting) return;
+        if (room.players[socket.id] && room.players[socket.id].isAlive) {
+            room.players[socket.id].x = movementData.x;
+            room.players[socket.id].y = movementData.y;
+            room.players[socket.id].angle = movementData.angle || 0;
+            room.players[socket.id].isVented = movementData.isVented || false;
+            socket.broadcast.to(roomId).emit('playerMoved', room.players[socket.id]);
         }
     });
 
     // Handle game start
-    let totalCrewmateScore = 0;
-    let targetWinScore = 0; // Biarkan 0 dulu
     socket.on('startGame', () => {
-        const ids = Object.keys(players);
+        const roomId = socketRoomMap[socket.id];
+        if (!roomId || !rooms[roomId]) return;
+        const room = rooms[roomId];
+        const ids = Object.keys(room.players);
         if (ids.length < 2) {
             socket.emit('error', 'Butuh minimal 2 pemain!');
             return;
         }
 
-        // --- LOGIKA KELIPATAN IMPOSTOR ---
-        // Setiap 5 pemain, ada 1 Impostor. 
-        // Math.max(1, ...) memastikan minimal ada 1 Impostor meski pemain cuma 2.
         const numImpostors = Math.max(1, Math.floor(ids.length / 5));
-
-        // Acak urutan ID pemain agar adil
         const shuffledIds = ids.sort(() => 0.5 - Math.random());
-
-        // Ambil sejumlah pemain dari depan hasil acakan untuk jadi Impostor
         const impostorIds = shuffledIds.slice(0, numImpostors);
 
-        // Hitung jumlah Crewmate untuk WIN_SCORE (Total pemain - jumlah Impostor)
         const totalCrewmates = ids.length - impostorIds.length;
         const totalTasksPerPlayer = ids.length > 10 ? 15 : 10; 
-        targetWinScore = totalCrewmates * totalTasksPerPlayer;
-        totalCrewmateScore = 0;
+        room.targetWinScore = totalCrewmates * totalTasksPerPlayer;
+        room.totalCrewmateScore = 0;
+        room.totalTasksPerPlayer = totalTasksPerPlayer;
 
         ids.forEach(id => {
-            // Cek apakah ID ini masuk dalam daftar Impostor
-            players[id].role = impostorIds.includes(id) ? 'impostor' : 'crewmate';
-            players[id].isAlive = true;
-            players[id].killStack = 0;
+            room.players[id].role = impostorIds.includes(id) ? 'impostor' : 'crewmate';
+            room.players[id].isAlive = true;
+            room.players[id].killStack = 0;
         });
 
-        console.log(`Game Dimulai! Pemain: ${ids.length}, Impostor: ${numImpostors}`);
+        console.log(`Game Dimulai di Room ${roomId}! Pemain: ${ids.length}, Impostor: ${numImpostors}`);
 
-        io.emit('gameStarted', { players, targetWinScore, totalTasksPerPlayer });
-        io.emit('scoreUpdate', totalCrewmateScore, targetWinScore);
+        io.to(roomId).emit('gameStarted', { players: room.players, targetWinScore: room.targetWinScore, totalTasksPerPlayer });
+        io.to(roomId).emit('scoreUpdate', room.totalCrewmateScore, room.targetWinScore);
+        broadcastPublicRooms();
     });
 
     // Handle Kuis Selesai
     socket.on('quizCompleted', () => {
-        let p = players[socket.id];
+        const roomId = socketRoomMap[socket.id];
+        if (!roomId || !rooms[roomId]) return;
+        const room = rooms[roomId];
+        let p = room.players[socket.id];
         if (p && p.isAlive) {
             if (p.role === 'impostor') {
-                // Impostor dapat 1 kill stack setiap kali kuis selesai
                 p.killStack += 1;
-                console.log(`Impostor ${socket.id} punya stack: ${p.killStack}`);
-                // Update ke pemain itu saja (atau semua untuk sinkronisasi)
-                io.emit('playerMoved', p);
-
+                console.log(`Impostor ${socket.id} di Room ${roomId} punya stack: ${p.killStack}`);
+                io.to(roomId).emit('playerMoved', p);
             } else {
-                // Crewmate menyelesaikan tugas
-                console.log(`Crewmate ${socket.id} menyelesaikan tugas!`);
-                totalCrewmateScore += 1;
-                io.emit('scoreUpdate', totalCrewmateScore, targetWinScore);
+                console.log(`Crewmate ${socket.id} di Room ${roomId} menyelesaikan tugas!`);
+                room.totalCrewmateScore += 1;
+                io.to(roomId).emit('scoreUpdate', room.totalCrewmateScore, room.targetWinScore);
 
-                if (targetWinScore > 0 && totalCrewmateScore >= targetWinScore) {
-                    io.emit('gameOver', {
+                if (room.targetWinScore > 0 && room.totalCrewmateScore >= room.targetWinScore) {
+                    io.to(roomId).emit('gameOver', {
                         winner: 'CREWMATES',
                         reason: 'Semua tugas telah selesai!'
                     });
-                    resetGame();
+                    resetGame(roomId);
                 }
             }
         }
     });
 
-    function resetGame() {
-        totalCrewmateScore = 0;
-        targetWinScore = 0;
-        isSabotaged = false;
-        lastSabotageTime = 0;
-        isMeeting = false;
-        meetingVotes = {};
-        clearInterval(meetingInterval);
-        meetingTimeLeft = 0;
-        Object.keys(players).forEach(id => {
-            players[id].role = 'spectator';
-            players[id].killStack = 0;
-            players[id].isAlive = true;
-            players[id].hasVoted = false;
-            players[id].deathX = null;
-            players[id].deathY = null;
+    function resetGame(roomId) {
+        const room = rooms[roomId];
+        if (!room) return;
+        room.totalCrewmateScore = 0;
+        room.targetWinScore = 0;
+        room.isSabotaged = false;
+        room.lastSabotageTime = 0;
+        room.isMeeting = false;
+        room.meetingVotes = {};
+        clearInterval(room.meetingInterval);
+        room.meetingInterval = null;
+        room.meetingTimeLeft = 0;
+        Object.keys(room.players).forEach(id => {
+            room.players[id].role = 'spectator';
+            room.players[id].killStack = 0;
+            room.players[id].isAlive = true;
+            room.players[id].hasVoted = false;
+            room.players[id].deathX = null;
+            room.players[id].deathY = null;
+            room.players[id].isVented = false;
         });
-        io.emit('sabotageState', isSabotaged);
-        io.emit('gameStarted', { players: players, targetWinScore: 0, totalTasksPerPlayer: 0 });
-        io.emit('scoreUpdate', 0, 0);
+        io.to(roomId).emit('sabotageState', room.isSabotaged);
+        io.to(roomId).emit('gameStarted', { players: room.players, targetWinScore: 0, totalTasksPerPlayer: 0 });
+        io.to(roomId).emit('scoreUpdate', 0, 0);
+        broadcastPublicRooms();
     }
 
     // Handle Kill
     socket.on('requestKill', () => {
-        if (isMeeting) return;
+        const roomId = socketRoomMap[socket.id];
+        if (!roomId || !rooms[roomId]) return;
+        const room = rooms[roomId];
+        if (room.isMeeting) return;
 
-        const killer = players[socket.id];
+        const killer = room.players[socket.id];
         const currentTime = Date.now();
         const cooldownTime = 10000;
 
@@ -164,20 +305,15 @@ io.on('connection', (socket) => {
             return;
         }
 
-        // Cek: Harus Impostor, Harus Hidup, dan Stack HARUS minimal 1
         if (killer && killer.role === 'impostor' && killer.isAlive && killer.killStack >= 1) {
-
             let targetTerdekat = null;
             let jarakTerpendek = 60; // Jarak maksimal untuk bisa membunuh (pixel)
 
-            Object.keys(players).forEach(targetId => {
-                // Jangan bunuh diri sendiri dan jangan bunuh sesama Impostor (opsional)
+            Object.keys(room.players).forEach(targetId => {
                 if (targetId !== socket.id) {
-                    const target = players[targetId];
-
+                    const target = room.players[targetId];
                     if (target.isAlive) {
                         const dist = Math.hypot(killer.x - target.x, killer.y - target.y);
-
                         if (dist < jarakTerpendek) {
                             targetTerdekat = targetId;
                             jarakTerpendek = dist;
@@ -186,128 +322,133 @@ io.on('connection', (socket) => {
                 }
             });
 
-            // Jika ada target yang masuk jangkauan
             if (targetTerdekat) {
-                players[targetTerdekat].isAlive = false; // Target mati
-                players[targetTerdekat].deathX = players[targetTerdekat].x;
-                players[targetTerdekat].deathY = players[targetTerdekat].y;
-                players[socket.id].killStack -= 1; // Kurangi 1 stack saja!
+                room.players[targetTerdekat].isAlive = false;
+                room.players[targetTerdekat].deathX = room.players[targetTerdekat].x;
+                room.players[targetTerdekat].deathY = room.players[targetTerdekat].y;
+                room.players[socket.id].killStack -= 1;
                 killer.lastKillTime = currentTime;
 
-                // Beritahu semua orang siapa yang mati
-                io.emit('playerKilled', targetTerdekat);
-                io.emit('currentPlayers', players); // Update deathX/deathY
+                io.to(roomId).emit('playerKilled', targetTerdekat);
+                io.to(roomId).emit('currentPlayers', room.players);
+                io.to(roomId).emit('playerMoved', killer);
 
-                // Beritahu semua orang bahwa stack si pembunuh sudah berkurang
-                io.emit('playerMoved', killer);
-
-                console.log(`Kill berhasil! Sisa stack Impostor: ${players[socket.id].killStack}`);
-
-                checkWinCondition();
+                console.log(`Kill berhasil! Sisa stack Impostor: ${room.players[socket.id].killStack}`);
+                checkWinCondition(roomId);
             }
-        } else {
-            console.log("Kill gagal: Mungkin stack kurang atau bukan impostor");
         }
     });
 
-    function checkWinCondition() {
-        const playersArr = Object.values(players);
+    function checkWinCondition(roomId) {
+        const room = rooms[roomId];
+        if (!room) return;
+        const playersArr = Object.values(room.players);
         const aliveCrewmates = playersArr.filter(p => p.role === 'crewmate' && p.isAlive).length;
         const aliveImpostors = playersArr.filter(p => p.role === 'impostor' && p.isAlive).length;
         
-        // Hanya cek jika game sudah dimulai (ada role bukan spectator)
         const hasStarted = playersArr.some(p => p.role !== 'spectator');
         if (!hasStarted) return;
 
         if (aliveImpostors > 0 && aliveCrewmates <= aliveImpostors) {
-            io.emit('gameOver', {
+            io.to(roomId).emit('gameOver', {
                 winner: 'IMPOSTORS',
                 reason: 'Crewmate habis dibantai / divote!'
             });
-            resetGame();
+            resetGame(roomId);
         } else if (hasStarted && aliveImpostors === 0) {
-            io.emit('gameOver', {
+            io.to(roomId).emit('gameOver', {
                 winner: 'CREWMATES',
                 reason: 'Semua Impostor berhasil dibuang!'
             });
-            resetGame();
+            resetGame(roomId);
         }
     }
 
-
     // Handle Emergency Meeting
     socket.on('emergencyMeeting', () => {
-        if (isMeeting) return; // Cegah spam meeting
+        const roomId = socketRoomMap[socket.id];
+        if (!roomId || !rooms[roomId]) return;
+        const room = rooms[roomId];
+        if (room.isMeeting) return;
 
-        isMeeting = true;
-        meetingVotes = {};
-        meetingTimeLeft = 60; // 60 detik
+        room.isMeeting = true;
+        room.meetingVotes = {};
+        room.meetingTimeLeft = 60;
 
-        // Tarik semua posisi player mengelilingi meja tengah
-        const ids = Object.keys(players);
-        const radius = 60; // Jari-jari lingkaran mengelilingi meja
+        const ids = Object.keys(room.players);
+        const radius = 60;
         ids.forEach((id, index) => {
-            if (players[id].isAlive) {
+            if (room.players[id].isAlive) {
                 const angle = (index / ids.length) * Math.PI * 2;
-                players[id].x = 200 + Math.cos(angle) * radius - 15; // -15 untuk paskan kotak 30px
-                players[id].y = 100 + Math.sin(angle) * radius - 15;
+                room.players[id].x = 200 + Math.cos(angle) * radius - 15;
+                room.players[id].y = 100 + Math.sin(angle) * radius - 15;
             }
-            players[id].hasVoted = false; // Reset status vote
-            players[id].deathX = null; // Hapus mayat setelah di-report
-            players[id].deathY = null;
+            room.players[id].hasVoted = false;
+            room.players[id].deathX = null;
+            room.players[id].deathY = null;
         });
 
-        // Kirim sinyal ke semua client
-        io.emit('discussionStarted', { players, time: meetingTimeLeft });
+        io.to(roomId).emit('discussionStarted', { players: room.players, time: room.meetingTimeLeft });
 
-        clearInterval(meetingInterval);
-        meetingInterval = setInterval(() => {
-            meetingTimeLeft--;
-            io.emit('meetingTick', meetingTimeLeft);
+        clearInterval(room.meetingInterval);
+        room.meetingInterval = setInterval(() => {
+            if (!rooms[roomId]) {
+                clearInterval(room.meetingInterval);
+                return;
+            }
+            room.meetingTimeLeft--;
+            io.to(roomId).emit('meetingTick', room.meetingTimeLeft);
 
-            if (meetingTimeLeft <= 0) {
-                endMeeting();
+            if (room.meetingTimeLeft <= 0) {
+                endMeeting(roomId);
             }
         }, 1000);
     });
 
     socket.on('submitVote', (targetId) => {
-        if (!isMeeting || players[socket.id].hasVoted || !players[socket.id].isAlive) return;
+        const roomId = socketRoomMap[socket.id];
+        if (!roomId || !rooms[roomId]) return;
+        const room = rooms[roomId];
+        if (!room.isMeeting || room.players[socket.id].hasVoted || !room.players[socket.id].isAlive) return;
 
-        players[socket.id].hasVoted = true;
-        meetingVotes[socket.id] = targetId; // targetId bisa ID player lain atau 'skip'
+        room.players[socket.id].hasVoted = true;
+        room.meetingVotes[socket.id] = targetId;
 
-        io.emit('voteCast', { voterId: socket.id, targetId: targetId });
+        io.to(roomId).emit('voteCast', { voterId: socket.id, targetId: targetId });
 
-        // Cek apakah semua player yang hidup sudah vote
-        const alivePlayers = Object.values(players).filter(p => p.isAlive);
+        const alivePlayers = Object.values(room.players).filter(p => p.isAlive);
         const allVoted = alivePlayers.every(p => p.hasVoted);
 
-        if (allVoted && meetingTimeLeft > 10) {
-            meetingTimeLeft = 10;
-            io.emit('meetingTick', meetingTimeLeft);
+        if (allVoted && room.meetingTimeLeft > 10) {
+            room.meetingTimeLeft = 10;
+            io.to(roomId).emit('meetingTick', room.meetingTimeLeft);
         }
     });
 
     socket.on('meetingChat', (msg) => {
-        if (!isMeeting) return;
-        const p = players[socket.id];
+        const roomId = socketRoomMap[socket.id];
+        if (!roomId || !rooms[roomId]) return;
+        const room = rooms[roomId];
+        if (!room.isMeeting) return;
+        const p = room.players[socket.id];
         if (p) {
-            io.emit('meetingChat', { senderId: socket.id, senderName: p.name, color: p.color, text: msg, isAlive: p.isAlive });
+            io.to(roomId).emit('meetingChat', { senderId: socket.id, senderName: p.name, color: p.color, text: msg, isAlive: p.isAlive });
         }
     });
 
-    function endMeeting() {
-        clearInterval(meetingInterval);
-        isMeeting = false;
+    function endMeeting(roomId) {
+        const room = rooms[roomId];
+        if (!room) return;
+        clearInterval(room.meetingInterval);
+        room.meetingInterval = null;
+        room.isMeeting = false;
 
-        // Hitung vote
         const voteCounts = {};
         let maxVotes = 0;
         let ejectedId = null;
         let isTie = false;
 
-        Object.values(meetingVotes).forEach(votedFor => {
+        Object.values(room.meetingVotes).forEach(votedFor => {
             if (!voteCounts[votedFor]) voteCounts[votedFor] = 0;
             voteCounts[votedFor]++;
             
@@ -323,54 +464,61 @@ io.on('connection', (socket) => {
         let resultMessage = "Tidak ada yang dikeluarkan. (Skip / Seri)";
 
         if (ejectedId && ejectedId !== 'skip' && !isTie) {
-            if (players[ejectedId]) {
-                players[ejectedId].isAlive = false;
-                const isImpostor = players[ejectedId].role === 'impostor';
-                resultMessage = `${players[ejectedId].name} ${isImpostor ? 'adalah' : 'bukan'} Impostor.`;
+            if (room.players[ejectedId]) {
+                room.players[ejectedId].isAlive = false;
+                const isImpostor = room.players[ejectedId].role === 'impostor';
+                resultMessage = `${room.players[ejectedId].name} ${isImpostor ? 'adalah' : 'bukan'} Impostor.`;
             }
         } else if (ejectedId === 'skip') {
             resultMessage = "Sebagian besar memilih Skip. Tidak ada yang dikeluarkan.";
         }
 
-        io.emit('discussionEnded', { ejectedId, resultMessage, votes: meetingVotes, players });
+        io.to(roomId).emit('discussionEnded', { ejectedId, resultMessage, votes: room.meetingVotes, players: room.players });
         
-        // Cek kondisi menang jika ada yang terbuang
         setTimeout(() => {
-            if (!isMeeting) checkWinCondition();
+            if (rooms[roomId] && !rooms[roomId].isMeeting) checkWinCondition(roomId);
         }, 3000);
     }
 
     // Handle Sabotase
     socket.on('triggerSabotage', () => {
+        const roomId = socketRoomMap[socket.id];
+        if (!roomId || !rooms[roomId]) return;
+        const room = rooms[roomId];
         const currentTime = Date.now();
-        const sabotageCooldown = 120000; // 2 menit = 120.000 ms
+        const sabotageCooldown = 120000;
 
-        if (currentTime - lastSabotageTime < sabotageCooldown) {
-            const sisaWaktu = Math.ceil((sabotageCooldown - (currentTime - lastSabotageTime)) / 1000);
+        if (currentTime - room.lastSabotageTime < sabotageCooldown) {
+            const sisaWaktu = Math.ceil((sabotageCooldown - (currentTime - room.lastSabotageTime)) / 1000);
             socket.emit('error', `Sabotase masih cooldown! Tunggu ${sisaWaktu} detik lagi.`);
             return;
         }
 
-        if (!isSabotaged && !isMeeting && players[socket.id] && players[socket.id].role === 'impostor') {
-            isSabotaged = true;
-            lastSabotageTime = currentTime; // Update waktu terakhir sabotase
-            io.emit('sabotageState', isSabotaged);
-            console.log("Sabotase diaktifkan oleh: " + socket.id);
+        if (!room.isSabotaged && !room.isMeeting && room.players[socket.id] && room.players[socket.id].role === 'impostor') {
+            room.isSabotaged = true;
+            room.lastSabotageTime = currentTime;
+            io.to(roomId).emit('sabotageState', room.isSabotaged);
+            console.log(`Sabotase diaktifkan di Room ${roomId} oleh: ${socket.id}`);
         }
     });
 
     socket.on('fixSabotage', () => {
-        if (isSabotaged && players[socket.id] && players[socket.id].isAlive) {
-            isSabotaged = false;
-            io.emit('sabotageState', isSabotaged);
-            console.log("Sabotase diperbaiki oleh: " + socket.id);
+        const roomId = socketRoomMap[socket.id];
+        if (!roomId || !rooms[roomId]) return;
+        const room = rooms[roomId];
+        if (room.isSabotaged && room.players[socket.id] && room.players[socket.id].isAlive) {
+            room.isSabotaged = false;
+            io.to(roomId).emit('sabotageState', room.isSabotaged);
+            console.log(`Sabotase diperbaiki di Room ${roomId} oleh: ${socket.id}`);
         }
     });
 
     // --- WebRTC Signaling for Voice Chat ---
     socket.on('voice-signal', (data) => {
-        // data contains: { targetId, signal, senderId }
-        if (players[data.targetId]) {
+        const roomId = socketRoomMap[socket.id];
+        if (!roomId || !rooms[roomId]) return;
+        const room = rooms[roomId];
+        if (room.players[data.targetId]) {
             io.to(data.targetId).emit('voice-signal', {
                 senderId: socket.id,
                 signal: data.signal
@@ -380,8 +528,23 @@ io.on('connection', (socket) => {
 
     socket.on('disconnect', () => {
         console.log('Pemain keluar:', socket.id);
-        delete players[socket.id];
-        io.emit('playerDisconnected', socket.id);
+        const roomId = socketRoomMap[socket.id];
+        if (roomId && rooms[roomId]) {
+            const room = rooms[roomId];
+            delete room.players[socket.id];
+            delete socketRoomMap[socket.id];
+            io.to(roomId).emit('playerDisconnected', socket.id);
+
+            if (Object.keys(room.players).length === 0) {
+                if (room.meetingInterval) {
+                    clearInterval(room.meetingInterval);
+                }
+                delete rooms[roomId];
+            } else {
+                checkWinCondition(roomId);
+            }
+            broadcastPublicRooms();
+        }
     });
 });
 
